@@ -1,5 +1,6 @@
 /*
- * Free Telugu fonts from Google Fonts (SIL Open Font License 1.1).
+ * Telugu fonts. Most come from Google Fonts (SIL Open Font License 1.1).
+ * Fonts with `local` ship with the app in /fonts and load from that file.
  * They're free for personal and commercial use, and they load on demand from fonts.googleapis.com.
  * w = weights requested from Google Fonts (only weights the family actually has).
  */
@@ -14,6 +15,7 @@ window.TELUGU_FONTS = [
   { name: 'Baloo Tammudu 2',      cat: 'Display', w: [400, 500, 600, 700, 800], note: 'Chunky & round, great for social posts' },
   { name: 'Sirivennela',          cat: 'Script',  w: [400], note: 'Flowing script for headings' },
   { name: 'Akaya Telivigala',     cat: 'Script',  w: [400], note: 'Fun, quirky script' },
+  { name: 'Suguna',               cat: 'Script',  w: [400], note: 'Light handwritten style', local: 'fonts/suguna.ttf' },
   { name: 'Mandali',              cat: 'Sans',    w: [400], note: 'Clean news-style text font' },
   { name: 'NTR',                  cat: 'Sans',    w: [400], note: 'Strong, readable sans' },
   { name: 'Mallanna',             cat: 'Sans',    w: [400], note: 'Light, open sans' },
@@ -36,9 +38,13 @@ window.TELUGU_FONTS.forEach((f, i) => {
   f.id = f.name.toLowerCase().replace(/\s+/g, '-');
   f.order = i;
   f.css = `"${f.name}"`;
-  f.url = 'https://fonts.googleapis.com/css2?family=' + f.name.replace(/ /g, '+') +
-          (f.w.length > 1 ? ':wght@' + f.w.join(';') : '') + '&display=swap';
-  f.page = 'https://fonts.google.com/specimen/' + f.name.replace(/ /g, '+');
+  if (f.local) {
+    f.page = f.local;   // "Get this font" downloads the bundled file
+  } else {
+    f.url = 'https://fonts.googleapis.com/css2?family=' + f.name.replace(/ /g, '+') +
+            (f.w.length > 1 ? ':wght@' + f.w.join(';') : '') + '&display=swap';
+    f.page = 'https://fonts.google.com/specimen/' + f.name.replace(/ /g, '+');
+  }
 });
 
 /* Style presets (colour themes). Every field is optional and is merged over the current style. */

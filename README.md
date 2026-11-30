@@ -9,7 +9,7 @@ No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
 | | |
 |---|---|
 | **3 ways to type** | **తెలుగు**: type or paste Telugu directly · **English → తెలుగు**: phonetic typing (`namaskaaram` → నమస్కారం), works offline · **Translate**: English sentence → Telugu meaning (MyMemory, needs internet) |
-| **26 fonts** | Every Telugu family on Google Fonts (Ramabhadra, Ponnala, Gidugu, Mandali, NTR, Sirivennela, Suranna, Tiro Telugu, Noto…). Licensed under the SIL OFL, so they're free for personal & commercial use. Fonts load lazily as you scroll. |
+| **27 fonts** | Suguna (bundled in `fonts/`) plus every Telugu family on Google Fonts (Ramabhadra, Ponnala, Gidugu, Mandali, NTR, Sirivennela, Suranna, Tiro Telugu, Noto…). The Google fonts are under the SIL OFL, so they're free for personal & commercial use. Fonts load lazily as you scroll. |
 | **Colours** | 12 colour themes (Royal Gold, Sankranti, Neon Night, Temple Red, Peacock, Sticker, Ugadi…) · solid or gradient text · solid / gradient / transparent background · 🎲 random palettes |
 | **Effects** | Shadow or neon glow (colour, blur, offset) · outline (colour, width) · size, weight, alignment, line height, letter spacing, padding |
 | **Studio** | Click any font to open it big. Switch fonts with ← →, then export **PNG / JPG / WEBP** at 1×–4×, or fixed sizes: Instagram square, WhatsApp/Instagram story, YouTube wide, banner |
@@ -47,12 +47,14 @@ js/app.js               State, UI, gallery, studio, export, sharing
 sw.js                   Service worker (offline shell + font cache)
 manifest.webmanifest    PWA manifest
 icons/                  App icons
+fonts/                  Bundled font files (Suguna)
 ```
 
 ## Customise
 
 - **Add a colour theme:** add an entry to `STYLE_PRESETS` in `js/fonts.js`.
-- **Add a font:** add `{ name, cat, w, note }` to `TELUGU_FONTS`. `name` must match the Google Fonts family name exactly, and `w` lists the weights it has.
+- **Add a Google font:** add `{ name, cat, w, note }` to `TELUGU_FONTS`. `name` must match the Google Fonts family name exactly, and `w` lists the weights it has.
+- **Add your own font file:** put the `.ttf` in `fonts/`, then add `{ name, cat, w: [400], note, local: 'fonts/yourfont.ttf' }`. It must be a **Unicode** Telugu font. Old non-Unicode fonts (AMS, Anu, Gist/ISFOC) map Telugu letters onto English keys and will show garbled text. Also add the file to `SHELL` in `sw.js` so it works offline.
 - **Rebrand:** change the colours in the `:root` block of `css/styles.css` and the name in `index.html` / `manifest.webmanifest`.
 
 ## Phonetic typing cheat sheet
@@ -70,5 +72,6 @@ Before a consonant, `n` or `m` becomes ం automatically (andaru → అంద�
 ## Licences
 
 - App code: MIT (see `LICENSE`).
-- Fonts: SIL Open Font License 1.1, by their respective designers, served by Google Fonts.
+- Fonts: Google Fonts families are under the SIL Open Font License 1.1, by their respective designers.
+- `fonts/suguna.ttf`: added by the repo owner. The file has no licence information embedded, so check its terms before using it commercially.
 - Translation: [MyMemory](https://mymemory.translated.net/) free API (anonymous use is limited to about 5,000 characters/day).

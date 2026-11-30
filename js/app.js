@@ -98,7 +98,7 @@
 
   function ensureFontCSS(font) {
     if (linkPromises.has(font.id)) return linkPromises.get(font.id);
-    const p = new Promise((resolve) => {
+    const p = font.local ? loadLocalFont(font) : new Promise((resolve) => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = font.url;
@@ -109,6 +109,17 @@
     });
     linkPromises.set(font.id, p);
     return p;
+  }
+
+  // Fonts bundled with the app (fonts/*.ttf) are registered with the FontFace API.
+  async function loadLocalFont(font) {
+    if (!window.FontFace) return false;
+    try {
+      const face = new FontFace(font.name, `url("${font.local}")`, { weight: '400', style: 'normal', display: 'swap' });
+      await face.load();
+      document.fonts.add(face);
+      return true;
+    } catch (e) { return false; }
   }
 
   async function ensureFont(font, text) {
@@ -632,6 +643,9 @@
     if (document.activeElement !== $('#stText')) $('#stText').value = S.text;
     $('#stFav').classList.toggle('on', S.favs.includes(f.id));
     $('#stGetFont').href = f.page;
+    if (f.local) $('#stGetFont').setAttribute('download', f.local.split('/').pop());
+    else $('#stGetFont').removeAttribute('download');
+    $('#stGetFont span').textContent = f.local ? 'Download font file' : 'Get this font';
     $('#stFontNote').textContent = `${f.cat} · ${f.note}`;
     scheduleStudio();
   }

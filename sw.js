@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + cached Google Fonts */
-const VERSION = 'akshara-v1';
+const VERSION = 'akshara-v2';
 const SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
+  './fonts/suguna.ttf',
 ];
 
 self.addEventListener('install', (e) => {
