@@ -77,11 +77,43 @@
 
   const isLetter = (ch) => !!ch && /[A-Za-z~]/.test(ch);
 
+  /* ---------- smart layer: common words + spelling rules for casual (lowercase) typing ---------- */
+
+  const dict = () => global.TELUGU_WORDS || {};
+
+  // Endings that are almost always retroflex ḍ in Telugu when typed with a plain "d".
+  function applyEndingRules(w) {
+    if (w.length >= 5 && /udu$/.test(w)) return w.slice(0, -3) + 'uDu';      // appudu, raamudu, devudu → ుడు
+    if (w.length >= 6 && /aadu$/.test(w)) return w.slice(0, -4) + 'aaDu';    // cheppaadu, vachaadu → ాడు
+    if (w.length >= 6 && /ledh?u$/.test(w)) return w.replace(/ledh?u$/, 'lEdu'); // cheppaledu, raaledu → లేదు
+    return w;
+  }
+
+  // One word of letters → Telugu. Capitals mean "exact sounds", so only all-lowercase words
+  // (or a phone's automatic capital on the first letter) use the word list and ending rules.
+  function convertWord(word, opts) {
+    if (opts.smartWords !== false) {
+      const lower = word.toLowerCase();
+      const casual = word === lower || (word.length > 1 && word.slice(1) === lower.slice(1));
+      if (casual) {
+        const d = dict();
+        if (Object.prototype.hasOwnProperty.call(d, lower)) return d[lower];
+        if (word === lower) return core(applyEndingRules(lower), opts);
+      }
+    }
+    return core(word, opts);
+  }
+
   /**
    * @param {string} input   roman text (Telugu characters already present are kept as-is)
-   * @param {{smartNasal?: boolean}} opts
+   * @param {{smartNasal?: boolean, smartWords?: boolean}} opts
    */
   function transliterate(input, opts = {}) {
+    return String(input).replace(/[A-Za-z~_]+/g, (w) => convertWord(w, opts));
+  }
+
+  /* ---------- core letter-by-letter engine ---------- */
+  function core(input, opts = {}) {
     const smart = opts.smartNasal !== false;
     const src = fold(input);
     let out = '';
@@ -148,9 +180,9 @@
     ['', 't త · th థ · d ద · dh ధ · n న · p ప · ph/f ఫ · b బ · bh భ · m మ · y య · r ర · l ల · L ళ · v వ'],
     ['', 'S/sh శ · Sh ష · s స · h హ · x/ksh క్ష · jn జ్ఞ · ~r ఱ'],
     ['Signs', 'M ం · H ః · ~M ఁ · _ breaks a combination (nam_ → నమ్)'],
-    ['Examples', 'namaskaaram నమస్కారం · telugu తెలుగు · SubhOdayam శుభోదయం · kRShNa కృష్ణ'],
+    ['Examples', 'namaskaaram నమస్కారం · telugu తెలుగు · appudu అప్పుడు · kRShNa కృష్ణ'],
   ];
 
-  global.Transliterator = { transliterate, CHEATSHEET };
-  if (typeof module !== 'undefined') module.exports = { transliterate, CHEATSHEET };
+  global.Transliterator = { transliterate, CHEATSHEET, core };
+  if (typeof module !== 'undefined') module.exports = { transliterate, CHEATSHEET, core };
 })(typeof window !== 'undefined' ? window : globalThis);

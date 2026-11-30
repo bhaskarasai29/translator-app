@@ -31,7 +31,7 @@
   };
 
   const HINTS = {
-    phonetic: 'Type Telugu words in English letters and they turn into Telugu as you type. For exact sounds use capitals: A=ఆ, E=ఏ, O=ఓ, T=ట, D=డ, N=ణ, L=ళ, Sh=ష, M=ం.',
+    phonetic: 'Type Telugu words in English letters and they turn into Telugu as you type. Common words like appudu → అప్పుడు are corrected automatically. For exact sounds use capitals: A=ఆ, E=ఏ, O=ఓ, T=ట, D=డ, N=ణ, L=ళ, Sh=ష, M=ం.',
     translate: 'Type an English sentence and get its meaning in Telugu. Needs an internet connection.',
     telugu: 'Type or paste Telugu text directly. Use the swap button to go back to typing in English letters.',
   };

@@ -45,6 +45,7 @@ Netlify, Vercel and Cloudflare Pages also work: drag-and-drop the folder, with n
 index.html              App markup + icon sprite
 css/styles.css          Design system, dark/light themes, responsive layout
 js/fonts.js             Font list, colour themes, sample phrases  ← add fonts / themes here
+js/dictionary.js        Common words typed casually → correct spelling  ← add words here
 js/transliterate.js     Offline English → Telugu phonetic engine
 js/render.js            Canvas text renderer (previews + exports)
 js/app.js               State, UI, gallery, studio, export, sharing
@@ -70,6 +71,8 @@ fonts/                  Bundled font files (Suguna)
 | t / T | త / ట | d / D | ద / డ | n / N | న / ణ |
 | l / L | ల / ళ | sh / Sh | శ / ష | ksh / jn | క్ష / జ్ఞ |
 | M | ం | H | ః | R | ఋ (kR → కృ) |
+
+**Smart spelling:** all-lowercase words are checked against a list of 440+ common words in `js/dictionary.js` (appudu → అప్పుడు, chaala → చాలా, vaadu → వాడు). Common endings are fixed too: `-udu` → ుడు, `-aadu` → ాడు, `-ledu` → లేదు. Add a capital anywhere in a word to skip this and type exact sounds. To add your own words, edit `js/dictionary.js`.
 
 Before a consonant, `n` or `m` becomes ం automatically (andaru → అందరు), and so does an `m` at the end of a word (namaskaaram → నమస్కారం). Type `_` to break a combination or keep a final consonant (`nam_` → నమ్).
 
