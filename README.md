@@ -1,0 +1,74 @@
+# Akshara: Telugu Font Studio
+
+A fast, installable web app for making stylish Telugu text. Type in Telugu, type Telugu sounds in English letters, or translate an English sentence. Your text is previewed live in **26 free Telugu fonts**, with full control over colours, gradients, glow, outline and layout. You can then download a high-resolution image.
+
+No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
+
+## Features
+
+| | |
+|---|---|
+| **3 ways to type** | **తెలుగు**: type or paste Telugu directly · **English → తెలుగు**: phonetic typing (`namaskaaram` → నమస్కారం), works offline · **Translate**: English sentence → Telugu meaning (MyMemory, needs internet) |
+| **26 fonts** | Every Telugu family on Google Fonts (Ramabhadra, Ponnala, Gidugu, Mandali, NTR, Sirivennela, Suranna, Tiro Telugu, Noto…). Licensed under the SIL OFL, so they're free for personal & commercial use. Fonts load lazily as you scroll. |
+| **Colours** | 12 colour themes (Royal Gold, Sankranti, Neon Night, Temple Red, Peacock, Sticker, Ugadi…) · solid or gradient text · solid / gradient / transparent background · 🎲 random palettes |
+| **Effects** | Shadow or neon glow (colour, blur, offset) · outline (colour, width) · size, weight, alignment, line height, letter spacing, padding |
+| **Studio** | Click any font to open it big. Switch fonts with ← →, then export **PNG / JPG / WEBP** at 1×–4×, or fixed sizes: Instagram square, WhatsApp/Instagram story, YouTube wide, banner |
+| **Share** | Copy the image to the clipboard, share via the phone share sheet, copy the Telugu text, or copy a **link to your exact design** |
+| **App feel** | Installable PWA (works offline after first visit), dark/light mode, favourites, search, filters, keyboard shortcuts, responsive mobile layout with a bottom-sheet style panel |
+
+Previews and exports use the same canvas renderer, so the image you download looks exactly like the preview.
+
+## Run locally
+
+```bash
+git clone https://github.com/bhaskarasai29/translator-app.git
+cd translator-app
+python3 -m http.server 8080      # or: npx serve .
+# open http://localhost:8080
+```
+
+You can also open `index.html` straight from the file system, but the offline/PWA install only works over `http://localhost` or `https://`.
+
+## Deploy (free)
+
+**GitHub Pages:** repo **Settings → Pages → Source: Deploy from a branch → `main` / root**. Your app will be live at `https://bhaskarasai29.github.io/translator-app/`.
+
+Netlify, Vercel and Cloudflare Pages also work: drag-and-drop the folder, with no build command.
+
+## Project structure
+
+```
+index.html              App markup + icon sprite
+css/styles.css          Design system, dark/light themes, responsive layout
+js/fonts.js             Font list, colour themes, sample phrases  ← add fonts / themes here
+js/transliterate.js     Offline English → Telugu phonetic engine
+js/render.js            Canvas text renderer (previews + exports)
+js/app.js               State, UI, gallery, studio, export, sharing
+sw.js                   Service worker (offline shell + font cache)
+manifest.webmanifest    PWA manifest
+icons/                  App icons
+```
+
+## Customise
+
+- **Add a colour theme:** add an entry to `STYLE_PRESETS` in `js/fonts.js`.
+- **Add a font:** add `{ name, cat, w, note }` to `TELUGU_FONTS`. `name` must match the Google Fonts family name exactly, and `w` lists the weights it has.
+- **Rebrand:** change the colours in the `:root` block of `css/styles.css` and the name in `index.html` / `manifest.webmanifest`.
+
+## Phonetic typing cheat sheet
+
+| Type | Get | Type | Get | Type | Get |
+|---|---|---|---|---|---|
+| a / aa | అ / ఆ | i / ee | ఇ / ఈ | u / oo | ఉ / ఊ |
+| e / E | ఎ / ఏ | o / O | ఒ / ఓ | ai / au | ఐ / ఔ |
+| t / T | త / ట | d / D | ద / డ | n / N | న / ణ |
+| l / L | ల / ళ | sh / Sh | శ / ష | ksh / jn | క్ష / జ్ఞ |
+| M | ం | H | ః | R | ఋ (kR → కృ) |
+
+Before a consonant, `n` or `m` becomes ం automatically (andaru → అందరు), and so does an `m` at the end of a word (namaskaaram → నమస్కారం). Type `_` to break a combination or keep a final consonant (`nam_` → నమ్).
+
+## Licences
+
+- App code: MIT (see `LICENSE`).
+- Fonts: SIL Open Font License 1.1, by their respective designers, served by Google Fonts.
+- Translation: [MyMemory](https://mymemory.translated.net/) free API (anonymous use is limited to about 5,000 characters/day).

@@ -1,0 +1,69 @@
+/*
+ * Free Telugu fonts from Google Fonts (SIL Open Font License 1.1).
+ * They're free for personal and commercial use, and they load on demand from fonts.googleapis.com.
+ * w = weights requested from Google Fonts (only weights the family actually has).
+ */
+window.TELUGU_FONTS = [
+  { name: 'Ramabhadra',           cat: 'Display', w: [400], note: 'Heavy headline font for posters & banners' },
+  { name: 'Ponnala',              cat: 'Display', w: [400], note: 'Rounded, friendly display letters' },
+  { name: 'Gidugu',               cat: 'Display', w: [400], note: 'Bold calligraphic display' },
+  { name: 'Timmana',              cat: 'Display', w: [400], note: 'Tall condensed display' },
+  { name: 'Ravi Prakash',         cat: 'Display', w: [400], note: 'Playful brush-style display' },
+  { name: 'Lakki Reddy',          cat: 'Display', w: [400], note: 'Decorative headline font' },
+  { name: 'Gurajada',             cat: 'Display', w: [400], note: 'Hand-drawn feel for titles' },
+  { name: 'Baloo Tammudu 2',      cat: 'Display', w: [400, 500, 600, 700, 800], note: 'Chunky & round, great for social posts' },
+  { name: 'Sirivennela',          cat: 'Script',  w: [400], note: 'Flowing script for headings' },
+  { name: 'Akaya Telivigala',     cat: 'Script',  w: [400], note: 'Fun, quirky script' },
+  { name: 'Mandali',              cat: 'Sans',    w: [400], note: 'Clean news-style text font' },
+  { name: 'NTR',                  cat: 'Sans',    w: [400], note: 'Strong, readable sans' },
+  { name: 'Mallanna',             cat: 'Sans',    w: [400], note: 'Light, open sans' },
+  { name: 'Tenali Ramakrishna',   cat: 'Sans',    w: [400], note: 'Narrow sans for headlines' },
+  { name: 'Dhurjati',             cat: 'Sans',    w: [400], note: 'Monoline sans' },
+  { name: 'Chathura',             cat: 'Sans',    w: [100, 300, 400, 700, 800], note: 'Ultra-condensed, five weights' },
+  { name: 'Noto Sans Telugu',     cat: 'Sans',    w: [300, 400, 500, 600, 700, 800], note: 'Google’s workhorse UI font' },
+  { name: 'Hind Guntur',          cat: 'Sans',    w: [300, 400, 500, 600, 700], note: 'Modern sans for UI & print' },
+  { name: 'Anek Telugu',          cat: 'Sans',    w: [300, 400, 500, 600, 700, 800], note: 'Contemporary sans family' },
+  { name: 'Peddana',              cat: 'Serif',   w: [400], note: 'Classic book-style serif' },
+  { name: 'Suranna',              cat: 'Serif',   w: [400], note: 'Traditional print serif' },
+  { name: 'Suravaram',            cat: 'Serif',   w: [400], note: 'Elegant serif for body text' },
+  { name: 'Ramaraja',             cat: 'Serif',   w: [400], note: 'Stately serif for titles' },
+  { name: 'Sree Krushnadevaraya', cat: 'Serif',   w: [400], note: 'Old-style literary serif' },
+  { name: 'Noto Serif Telugu',    cat: 'Serif',   w: [300, 400, 500, 600, 700, 800], note: 'Refined serif with many weights' },
+  { name: 'Tiro Telugu',          cat: 'Serif',   w: [400], note: 'Calligraphic serif by Tiro Typeworks' },
+];
+
+window.TELUGU_FONTS.forEach((f, i) => {
+  f.id = f.name.toLowerCase().replace(/\s+/g, '-');
+  f.order = i;
+  f.css = `"${f.name}"`;
+  f.url = 'https://fonts.googleapis.com/css2?family=' + f.name.replace(/ /g, '+') +
+          (f.w.length > 1 ? ':wght@' + f.w.join(';') : '') + '&display=swap';
+  f.page = 'https://fonts.google.com/specimen/' + f.name.replace(/ /g, '+');
+});
+
+/* Style presets (colour themes). Every field is optional and is merged over the current style. */
+window.STYLE_PRESETS = [
+  { id: 'classic',  name: 'Classic',      text: { type: 'solid', c1: '#111111' }, bg: { type: 'solid', c1: '#ffffff' }, shadow: { on: false }, stroke: { on: false } },
+  { id: 'gold',     name: 'Royal Gold',   text: { type: 'gradient', c1: '#fff1a8', c2: '#c8892b', angle: 90 }, bg: { type: 'gradient', c1: '#140d2e', c2: '#2b1a55', angle: 135 }, shadow: { on: true, color: '#000000', blur: 18, x: 0, y: 6 }, stroke: { on: false } },
+  { id: 'sankranti',name: 'Sankranti',    text: { type: 'solid', c1: '#ffffff' }, bg: { type: 'gradient', c1: '#ff9f43', c2: '#ee3d6e', angle: 135 }, shadow: { on: true, color: '#5a1022', blur: 12, x: 0, y: 5 }, stroke: { on: false } },
+  { id: 'neon',     name: 'Neon Night',   text: { type: 'solid', c1: '#7df9ff' }, bg: { type: 'solid', c1: '#07020f' }, shadow: { on: true, color: '#00e5ff', blur: 28, x: 0, y: 0 }, stroke: { on: false } },
+  { id: 'temple',   name: 'Temple Red',   text: { type: 'solid', c1: '#ffd36b' }, bg: { type: 'gradient', c1: '#8b0f0f', c2: '#4a0606', angle: 180 }, shadow: { on: true, color: '#2a0000', blur: 10, x: 3, y: 4 }, stroke: { on: true, color: '#3b0000', width: 2 } },
+  { id: 'peacock',  name: 'Peacock',      text: { type: 'gradient', c1: '#7cf0d1', c2: '#4cc9f0', angle: 0 }, bg: { type: 'gradient', c1: '#00323d', c2: '#0b5e47', angle: 160 }, shadow: { on: true, color: '#001a1f', blur: 14, x: 0, y: 6 }, stroke: { on: false } },
+  { id: 'sticker',  name: 'Sticker',      text: { type: 'solid', c1: '#ffe14d' }, bg: { type: 'none' }, shadow: { on: true, color: '#000000', blur: 0, x: 5, y: 6 }, stroke: { on: true, color: '#111111', width: 6 } },
+  { id: 'paper',    name: 'Old Paper',    text: { type: 'solid', c1: '#3b2614' }, bg: { type: 'solid', c1: '#f4ead5' }, shadow: { on: false }, stroke: { on: false } },
+  { id: 'rose',     name: 'Rose',         text: { type: 'gradient', c1: '#ff4d8d', c2: '#8a2be2', angle: 90 }, bg: { type: 'solid', c1: '#fff0f5' }, shadow: { on: false }, stroke: { on: false } },
+  { id: 'ugadi',    name: 'Ugadi',        text: { type: 'solid', c1: '#1f5f2b' }, bg: { type: 'gradient', c1: '#fffbe0', c2: '#d9f2c4', angle: 135 }, shadow: { on: true, color: '#9ccc65', blur: 0, x: 3, y: 3 }, stroke: { on: false } },
+  { id: 'fire',     name: 'Fire',         text: { type: 'gradient', c1: '#ffe259', c2: '#ff512f', angle: 270 }, bg: { type: 'solid', c1: '#160a05' }, shadow: { on: true, color: '#ff3d00', blur: 24, x: 0, y: 0 }, stroke: { on: false } },
+  { id: 'ink',      name: 'Ink Outline',  text: { type: 'solid', c1: '#ffffff' }, bg: { type: 'solid', c1: '#ffffff' }, shadow: { on: false }, stroke: { on: true, color: '#1d3557', width: 3 } },
+];
+
+window.SAMPLE_TEXTS = [
+  'నమస్కారం',
+  'శుభోదయం',
+  'తెలుగు భాష తియ్యదనం',
+  'సంక్రాంతి శుభాకాంక్షలు',
+  'దీపావళి శుభాకాంక్షలు',
+  'జన్మదిన శుభాకాంక్షలు',
+  'అమ్మ ప్రేమ',
+  'జై తెలుగు తల్లి',
+];
