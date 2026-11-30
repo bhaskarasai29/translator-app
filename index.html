@@ -139,17 +139,11 @@
         <h2 class="card-title">Your text</h2>
         <div class="lang-bar">
           <label class="lang-select"><span class="sr-only">From</span>
-            <select id="fromLang">
-              <option value="en">English</option>
-              <option value="te">Telugu</option>
-            </select>
+            <select id="fromLang" aria-label="From language"><option value="en">English</option></select>
           </label>
           <button class="swap-btn" id="btnSwap" aria-label="Swap languages" title="Swap"><svg><use href="#i-swap"/></svg></button>
           <label class="lang-select"><span class="sr-only">To</span>
-            <select id="toLang">
-              <option value="te">Telugu</option>
-              <option value="te-meaning">Telugu (meaning)</option>
-            </select>
+            <select id="toLang" aria-label="To language"><option value="te-type">Telugu</option></select>
           </label>
         </div>
         <div class="panes">

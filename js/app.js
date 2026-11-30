@@ -25,20 +25,23 @@
   // Bump when DEFAULT_STYLE changes so everyone gets the new default once.
   const STYLE_VERSION = 3;
 
-  const PLACEHOLDERS = {
-    telugu: 'ఇక్కడ తెలుగులో టైప్ చేయండి లేదా పేస్ట్ చేయండి…',
-    phonetic: 'Type here, e.g. kOna seema andaalu',
-    translate: 'Type an English sentence, e.g. Good morning',
-  };
+  // Languages for the From / To dropdowns (codes understood by the MyMemory translation service)
+  const LANG_GROUPS = [
+    ['Popular', [['en', 'English'], ['te', 'Telugu'], ['hi', 'Hindi']]],
+    ['Indian languages', [['ta', 'Tamil'], ['kn', 'Kannada'], ['ml', 'Malayalam'], ['mr', 'Marathi'], ['bn', 'Bengali'],
+      ['gu', 'Gujarati'], ['pa', 'Punjabi'], ['or', 'Odia'], ['ur', 'Urdu'], ['ne', 'Nepali'], ['si', 'Sinhala']]],
+    ['World languages', [['ar', 'Arabic'], ['zh-CN', 'Chinese (Simplified)'], ['fr', 'French'], ['de', 'German'],
+      ['id', 'Indonesian'], ['it', 'Italian'], ['ja', 'Japanese'], ['ko', 'Korean'], ['ms', 'Malay'], ['pt', 'Portuguese'],
+      ['ru', 'Russian'], ['es', 'Spanish'], ['th', 'Thai'], ['tr', 'Turkish'], ['vi', 'Vietnamese']]],
+  ];
+  const LANG_NAME = Object.fromEntries(LANG_GROUPS.flatMap(([, l]) => l));
+  const langName = (c) => (c === 'te-type' ? 'Telugu' : LANG_NAME[c] || c);
 
-  const HINTS = {
-    phonetic: 'Type Telugu words in English letters and they turn into Telugu as you type. Words are matched against a Telugu dictionary (appudu → అప్పుడు). Tap any word on the right to pick another spelling. For exact sounds use capitals: A=ఆ, E=ఏ, O=ఓ, T=ట, D=డ, N=ణ, L=ళ, Sh=ష, M=ం.',
-    translate: 'Type an English sentence and get its meaning in Telugu. Needs an internet connection.',
-    telugu: 'Type or paste Telugu text directly. Use the swap button to go back to typing in English letters.',
-  };
+  const PHONETIC_HINT = 'Type Telugu words in English letters and they turn into Telugu as you type. Words are matched against a Telugu dictionary (appudu → అప్పుడు). Tap any word on the right to pick another spelling. For exact sounds use capitals: A=ఆ, E=ఏ, O=ఓ, T=ట, D=డ, N=ణ, L=ళ, Sh=ష, M=ం.';
 
   const S = {
-    mode: 'phonetic',
+    mode: 'phonetic',                       // phonetic | translate | telugu (same language: text used as typed)
+    lang: { from: 'en', to: 'te-type' },     // te-type = Telugu by sound, as you type
     inputs: { telugu: 'నమస్కారం', phonetic: 'namaskaaram', translate: '' },
     text: 'నమస్కారం',
     style: clone(DEFAULT_STYLE),
@@ -81,6 +84,8 @@
         S.colors = Object.assign({ mode: 'word', words: {}, palette: 'rainbow', offset: 0, effect: 'none' }, saved.colors || {});
         if (S.colors.mode !== 'multi') S.colors.mode = 'word';   // "One colour" was removed
         S.choices = Object.assign({}, saved.choices || {});
+        if (!saved.lang) S.lang = saved.mode === 'telugu' ? { from: 'te', to: 'te' }
+          : saved.mode === 'translate' ? { from: 'en', to: 'te' } : { from: 'en', to: 'te-type' };
       }
     } catch (e) { /* storage unavailable */ }
 
@@ -107,8 +112,8 @@
   function writeSave() {
     {
       try {
-        const { mode, inputs, text, style, favs, cat, sort, theme, exp, colors, choices } = S;
-        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, inputs, text, style, favs, cat, sort, theme, exp, colors, choices, styleVersion: STYLE_VERSION }));
+        const { mode, lang, inputs, text, style, favs, cat, sort, theme, exp, colors, choices } = S;
+        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, lang, inputs, text, style, favs, cat, sort, theme, exp, colors, choices, styleVersion: STYLE_VERSION }));
       } catch (e) { /* ignore */ }
     }
   }
@@ -184,35 +189,69 @@
   /* ---------------------------------------------------------------- composer */
   const input = $('#input');
 
-  // Language bar ↔ input mode:  English→Telugu = phonetic · English→Telugu (meaning) = translate · Telugu = telugu
-  function setMode(mode) {
-    // carry the current Telugu text into the Telugu editor when switching to it
-    if (mode === 'telugu' && S.mode !== 'telugu') S.inputs.telugu = S.text;
+  /* ---- language bar ---- */
+  function fillSelect(sel, extraTop, value) {
+    sel.innerHTML = '';
+    LANG_GROUPS.forEach(([label, list], gi) => {
+      const g = document.createElement('optgroup');
+      g.label = label;
+      if (gi === 0) extraTop.forEach(([c, n]) => g.appendChild(new Option(n, c)));
+      list.forEach(([c, n]) => { if (!extraTop.some(([x]) => x === c)) g.appendChild(new Option(n, c)); });
+      sel.appendChild(g);
+    });
+    sel.value = value;
+  }
+
+  function modeFor(from, to) {
+    if (from === 'en' && to === 'te-type') return 'phonetic';
+    if (from === to) return 'telugu';
+    return 'translate';
+  }
+
+  function setLang(from, to) {
+    if (to === 'te-type' && from !== 'en') to = 'te';
+    const mode = modeFor(from, to);
+    // carry the Telugu result into the editor when switching to typing Telugu directly
+    if (mode === 'telugu' && from === 'te' && S.mode !== 'telugu' && S.text) S.inputs.telugu = S.text;
+    S.lang = { from, to };
     S.mode = mode;
-    const from = $('#fromLang'), to = $('#toLang');
-    from.value = mode === 'telugu' ? 'te' : 'en';
-    to.value = mode === 'translate' ? 'te-meaning' : 'te';
-    to.disabled = mode === 'telugu';
+
+    fillSelect($('#fromLang'), [], from);
+    fillSelect($('#toLang'), from === 'en' ? [['te-type', 'Telugu'], ['te', 'Telugu (meaning)']] : [], to);
+
     input.value = S.inputs[mode] || '';
-    input.placeholder = PLACEHOLDERS[mode];
-    input.lang = mode === 'telugu' ? 'te' : 'en';
-    $('#inputHint').textContent = HINTS[mode];
+    input.lang = from === 'te-type' ? 'te' : from;
+    $('#convertedText').lang = to === 'te-type' ? 'te' : to;
+    input.placeholder = mode === 'phonetic' ? 'Type here, e.g. kona seema andaalu'
+      : from === 'te' ? 'ఇక్కడ తెలుగులో టైప్ చేయండి…' : `Enter text in ${langName(from)}`;
+    $('#inputHint').textContent = mode === 'phonetic' ? PHONETIC_HINT
+      : mode === 'telugu' ? (from === 'te' ? 'Type or paste Telugu text directly. Use ⇄ to translate it.' : 'Same language on both sides: your text is used as typed.')
+      : `Translates the meaning from ${langName(from)} to ${langName(to)} (needs an internet connection).` +
+        (to === 'te' ? '' : ' The font previews are Telugu fonts, so other scripts show in your device’s font.');
     $('#convertedStatus').textContent = '';
-    if (S.inputs[mode]) onInput(false);
+    if (S.inputs[mode]) onInput(true);
     updateConverted();
     save();
   }
 
-  function modeFromSelects() {
-    if ($('#fromLang').value === 'te') return 'telugu';
-    return $('#toLang').value === 'te-meaning' ? 'translate' : 'phonetic';
+  // Kept for internal callers: phonetic → English→Telugu, telugu → Telugu→Telugu, translate → current pair
+  function setMode(mode) {
+    if (mode === 'phonetic') setLang('en', 'te-type');
+    else if (mode === 'telugu') setLang('te', 'te');
+    else setLang(S.lang.from === S.lang.to ? 'en' : S.lang.from, S.lang.to === 'te-type' ? 'te' : S.lang.to);
   }
 
   function swapLanguages() {
-    if (S.mode === 'telugu') {
-      setMode(S.inputs.translate && !S.inputs.phonetic ? 'translate' : 'phonetic');
-    } else {
-      setMode('telugu');           // edit the Telugu result directly
+    const { from, to } = S.lang;
+    if (S.mode === 'phonetic') {                 // English sounds → Telugu  ⇒  Telugu → English (meaning)
+      S.inputs.translate = S.text;
+      setLang('te', 'en');
+    } else if (S.mode === 'telugu') {
+      if (from === 'te') setLang('en', 'te-type');
+      else setLang(from, 'te');
+    } else {                                     // like Google Translate: swap sides, result becomes the input
+      if (S.text) S.inputs.translate = S.text;
+      setLang(to, from);
     }
     input.focus();
   }
@@ -239,7 +278,8 @@
     let src = q.trim();
     if (src.length > 480) { src = src.slice(0, 480); toast('Only the first 480 characters are translated'); }
     try {
-      const url = 'https://api.mymemory.translated.net/get?langpair=en|te&q=' + encodeURIComponent(src);
+      const pair = `${S.lang.from}|${S.lang.to === 'te-type' ? 'te' : S.lang.to}`;
+      const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pair) + '&q=' + encodeURIComponent(src);
       const res = await fetch(url);
       const j = await res.json();
       if (seq !== tSeq) return;
@@ -247,10 +287,10 @@
       const tmp = document.createElement('textarea');
       tmp.innerHTML = j.responseData.translatedText;
       setText(tmp.value);
-      status.textContent = 'via MyMemory';
+      status.textContent = `${langName(S.lang.from)} → ${langName(S.lang.to)} · via MyMemory`;
     } catch (e) {
       if (seq !== tSeq) return;
-      status.textContent = 'Translation unavailable. Check your connection, or choose Telugu (not meaning).';
+      status.textContent = 'Translation unavailable right now. Check your connection and try again.';
     }
   }
 
@@ -974,8 +1014,13 @@
     buildStudio();
     buildColours();
 
-    $('#fromLang').addEventListener('change', () => setMode(modeFromSelects()));
-    $('#toLang').addEventListener('change', () => setMode(modeFromSelects()));
+    $('#fromLang').addEventListener('change', (e) => {
+      const from = e.target.value;
+      let to = S.lang.to;
+      if (from === 'en' && to === 'te') to = 'te-type';      // English → Telugu defaults to typing by sound
+      setLang(from, to);
+    });
+    $('#toLang').addEventListener('change', (e) => setLang(S.lang.from, e.target.value));
     $('#btnSwap').onclick = swapLanguages;
     $('#convertedText').addEventListener('click', (e) => {
       const b = e.target.closest('.tword');
@@ -1022,7 +1067,7 @@
       }
     });
 
-    setMode(S.mode);
+    setLang(S.lang.from, S.lang.to);
     if (S.mode === 'telugu' && !input.value) { input.value = S.text; S.inputs.telugu = S.text; }
     loadLexicon();
 

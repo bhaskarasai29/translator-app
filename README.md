@@ -10,7 +10,7 @@ No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
 
 | | |
 |---|---|
-| **Your text dashboard** | Pick **English → Telugu** (type sounds in English letters: `kOna seema andaalu` → కోన సీమ అందాలు, works offline), **English → Telugu (meaning)** (translation via MyMemory, needs internet) or **Telugu** (type/paste Telugu). The ⇄ button swaps sides, and the result shows on the right with a Copy button |
+| **Your text dashboard** | Google-Translate-style **From / To** dropdowns with 29 languages (English, Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali… plus world languages). **English → Telugu** types by sound as you type (`kona seema andaalu` → కోన సీమ అందాలు, offline). **English → Telugu (meaning)** and every other pair translate the meaning via MyMemory (needs internet). **Telugu → Telugu** lets you type or paste Telugu directly. ⇄ swaps the languages and moves the result into the input |
 | **27 fonts** | Suguna (bundled in `fonts/`) plus every Telugu family on Google Fonts (Ramabhadra, Ponnala, Gidugu, Mandali, NTR, Sirivennela, Suranna, Tiro Telugu, Noto…). The Google fonts are under the SIL OFL, so they're free for personal & commercial use. Fonts load lazily as you scroll. |
 | **Colours per word** | Below the text box: **Colour per word** (pick a colour for each word, remembered every time you use that word) or **Multi-colour** (Rainbow, Festive, Tiranga, Ocean, Royal, Candy palettes + shuffle). Effects: shadow, glow, outline, 3D, sticker |
 | **Colours** | 12 colour themes (Royal Gold, Sankranti, Neon Night, Temple Red, Peacock, Sticker, Ugadi…) · solid or gradient text · solid / gradient / transparent background · 🎲 random palettes |
