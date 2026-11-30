@@ -159,6 +159,32 @@
           <button class="btn ghost sm" id="btnCopyText"><svg><use href="#i-copy"/></svg><span>Copy</span></button>
         </div>
 
+        <div class="colours" id="colours" aria-label="Colours">
+          <div class="colours-head">
+            <h3>Colours</h3>
+            <button class="btn ghost sm" id="btnResetWordColours" hidden><svg><use href="#i-reset"/></svg><span>Reset word colours</span></button>
+          </div>
+          <div class="colour-modes" role="tablist" id="colourModes">
+            <button role="tab" data-cmode="one">One colour</button>
+            <button role="tab" data-cmode="word">Colour per word</button>
+            <button role="tab" data-cmode="multi">Multi-colour</button>
+          </div>
+          <div class="colour-rows" id="colourRows"></div>
+          <div class="colour-foot">
+            <label class="effect"><span>Effect</span>
+              <select id="effectSel">
+                <option value="none">None</option>
+                <option value="shadow">Shadow</option>
+                <option value="glow">Glow</option>
+                <option value="outline">Outline</option>
+                <option value="3d">3D</option>
+                <option value="sticker">Sticker</option>
+                <option value="custom" hidden>Custom</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
         <div class="samples" id="samples" aria-label="Sample phrases"></div>
       </section>
 

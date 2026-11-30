@@ -47,6 +47,19 @@
     sort: 'default',
     theme: null,
     exp: { format: 'png', scale: 2, canvas: 'auto' },
+    // Colours section: mode = one | word | multi ; words = saved colour per word (kept forever)
+    colors: { mode: 'one', words: {}, palette: 'rainbow', offset: 0, effect: 'none' },
+  };
+
+  const SWATCHES = ['#ffffff', '#e5293a', '#8b1c22', '#ff9a3c', '#ff6a1a', '#f2c335', '#ffe14d',
+                    '#ff5fa2', '#2fbf5f', '#19b3a6', '#2f7cf6', '#9152f7', '#000000'];
+  const PALETTES = {
+    rainbow:  { name: 'Rainbow',  colors: ['#e5293a', '#ff6a1a', '#f2c335', '#2fbf5f', '#19b3a6', '#2f7cf6', '#9152f7'] },
+    festive:  { name: 'Festive',  colors: ['#e5293a', '#f2c335', '#ff6a1a', '#ff5fa2', '#9152f7'] },
+    tricolour:{ name: 'Tiranga',  colors: ['#ff9933', '#000080', '#138808'] },
+    ocean:    { name: 'Ocean',    colors: ['#2f7cf6', '#19b3a6', '#9152f7', '#0b4f8a'] },
+    royal:    { name: 'Royal',    colors: ['#8b1c22', '#c8892b', '#4b1d6b'] },
+    candy:    { name: 'Candy',    colors: ['#ff5fa2', '#9152f7', '#2f7cf6', '#ff6a1a'] },
   };
 
   function load() {
@@ -56,6 +69,7 @@
         const keepStyle = saved.styleVersion === STYLE_VERSION;
         Object.assign(S, saved, { style: keepStyle ? deepMerge(clone(DEFAULT_STYLE), saved.style || {}) : clone(DEFAULT_STYLE) });
         S.inputs = Object.assign({ telugu: '', phonetic: '', translate: '' }, saved.inputs || {});
+        S.colors = Object.assign({ mode: 'one', words: {}, palette: 'rainbow', offset: 0, effect: 'none' }, saved.colors || {});
       }
     } catch (e) { /* storage unavailable */ }
 
@@ -67,21 +81,29 @@
         if (d.t) { S.text = d.t; S.mode = 'telugu'; S.inputs.telugu = d.t; }
         if (d.s) S.style = deepMerge(clone(DEFAULT_STYLE), d.s);
         if (d.f) S.openFont = d.f;
+        if (d.c) S.colors = Object.assign(S.colors, d.c, { words: Object.assign({}, S.colors.words, d.c.words || {}) });
         history.replaceState(null, '', location.pathname + location.search);
       } catch (e) { /* bad link */ }
     }
   }
 
   let saveTimer;
-  function save() {
+  function save(now) {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        const { mode, inputs, text, style, favs, cat, sort, theme, exp } = S;
-        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, inputs, text, style, favs, cat, sort, theme, exp, styleVersion: STYLE_VERSION }));
-      } catch (e) { /* ignore */ }
-    }, 250);
+    if (now === true) return writeSave();
+    saveTimer = setTimeout(writeSave, 250);
   }
+  function writeSave() {
+    {
+      try {
+        const { mode, inputs, text, style, favs, cat, sort, theme, exp, colors } = S;
+        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, inputs, text, style, favs, cat, sort, theme, exp, colors, styleVersion: STYLE_VERSION }));
+      } catch (e) { /* ignore */ }
+    }
+  }
+  // never lose the last change when the page is closed or reloaded quickly
+  window.addEventListener('pagehide', () => save(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
 
   function deepMerge(a, b) {
     for (const k of Object.keys(b)) {
@@ -223,6 +245,7 @@
   function setText(t) {
     S.text = t;
     updateConverted();
+    renderColourRows();
     invalidateAll();
     if (studio.open) scheduleStudio();
     save();
@@ -241,6 +264,146 @@
     if (!t) return toast('Nothing to copy');
     try { await navigator.clipboard.writeText(t); toast('Telugu text copied'); }
     catch (e) { toast('Copy failed, please select and copy manually'); }
+  }
+
+  /* ---------------------------------------------------------------- colours (per word) */
+  const escapeHTML = (t) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function uniqueWords() {
+    const seen = new Set();
+    for (const w of (S.text || '').split(/\s+/)) if (w) seen.add(w);
+    return [...seen];
+  }
+
+  // Colour used for a word in "Colour per word" mode (saved colour, else the main text colour)
+  const wordColour = (w) => S.colors.words[w] || S.style.text.c1;
+
+  // Returns the per-word colour function used by the renderer, or null for "One colour".
+  function colorFn() {
+    const c = S.colors;
+    if (c.mode === 'word') return (w) => wordColour(w);
+    if (c.mode === 'multi') {
+      const pal = (PALETTES[c.palette] || PALETTES.rainbow).colors;
+      return (w, i) => pal[(i + c.offset) % pal.length];
+    }
+    return null;
+  }
+
+  function swatchRow(label, current, key, small) {
+    const isPreset = SWATCHES.includes(String(current).toLowerCase());
+    return `<div class="colour-row" data-key="${escapeHTML(key)}">
+      <div class="word${small ? ' small' : ''}" lang="te" title="${escapeHTML(label)}">${escapeHTML(label)}</div>
+      <div class="swatches">
+        ${SWATCHES.map((c) => `<button class="swatch" style="--c:${c}" data-c="${c}" aria-label="${c}" aria-pressed="${String(current).toLowerCase() === c}"></button>`).join('')}
+        <label class="swatch-custom" title="Custom colour" style="--c:${current}"${!isPreset ? ' data-active="1"' : ''}>
+          <input type="color" value="${current}" aria-label="Custom colour for ${escapeHTML(label)}"><i></i>
+        </label>
+      </div>
+    </div>`;
+  }
+
+  let lastRowsKey = '';
+  function renderColourRows(force) {
+    const box = $('#colourRows');
+    const c = S.colors;
+    const words = uniqueWords();
+    const key = c.mode + '|' + c.palette + '|' + words.join('\u0001') + '|' + JSON.stringify(c.words) + '|' + S.style.text.c1;
+    if (!force && key === lastRowsKey) return;
+    lastRowsKey = key;
+
+    $$('#colourModes [data-cmode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cmode === c.mode)));
+    $('#btnResetWordColours').hidden = c.mode !== 'word' || !Object.keys(c.words).length;
+
+    if (c.mode === 'one') {
+      box.innerHTML = swatchRow('అన్నీ · All text', S.style.text.type === 'solid' ? S.style.text.c1 : S.style.text.c1, '*', true);
+    } else if (c.mode === 'word') {
+      box.innerHTML = words.length
+        ? words.slice(0, 60).map((w) => swatchRow(w, wordColour(w), w)).join('') +
+          (words.length > 60 ? '<p class="hint">Showing the first 60 words.</p>' : '')
+        : '<p class="hint">Type some text above to colour each word.</p>';
+    } else {
+      box.innerHTML = '<div class="swatches">' + Object.entries(PALETTES).map(([id, p]) =>
+        `<button class="palette" data-pal="${id}" aria-pressed="${id === c.palette}"><i>${p.colors.map((x) => `<b style="background:${x}"></b>`).join('')}</i>${p.name}</button>`
+      ).join('') + `<button class="btn sm" id="btnShuffle"><svg><use href="#i-dice"/></svg><span>Shuffle</span></button></div>`;
+    }
+  }
+
+  function setRowColour(key, colour) {
+    if (key === '*') {
+      S.style.text.type = 'solid';
+      S.style.text.c1 = colour;
+      S.style.preset = null;
+      syncControls();
+    } else {
+      S.colors.words[key] = colour;
+    }
+    renderColourRows(true);
+    styleChanged();
+  }
+
+  function applyEffect(name) {
+    const st = S.style;
+    const firstColour = S.colors.mode === 'word' ? wordColour(uniqueWords()[0] || '') : st.text.c1;
+    const E = {
+      none:    { shadow: { on: false }, stroke: { on: false } },
+      shadow:  { shadow: { on: true, color: '#555555', blur: 10, x: 0, y: 5 }, stroke: { on: false } },
+      glow:    { shadow: { on: true, color: firstColour === '#ffffff' ? '#ffd36b' : firstColour, blur: 24, x: 0, y: 0 }, stroke: { on: false } },
+      outline: { shadow: { on: false }, stroke: { on: true, color: '#000000', width: 3 } },
+      '3d':    { shadow: { on: true, color: '#000000', blur: 0, x: 4, y: 5 }, stroke: { on: false } },
+      sticker: { shadow: { on: true, color: '#000000', blur: 0, x: 4, y: 5 }, stroke: { on: true, color: '#ffffff', width: 6 } },
+    }[name];
+    if (!E) return;
+    st.shadow = Object.assign({}, st.shadow, E.shadow);
+    st.stroke = Object.assign({}, st.stroke, E.stroke);
+    S.colors.effect = name;
+    syncControls();
+    styleChanged();
+  }
+
+  // Reflect shadow/outline changes made in the Style panel in the Effect dropdown
+  function syncEffect() {
+    const sel = $('#effectSel');
+    if (!sel) return;
+    const st = S.style;
+    let v = S.colors.effect;
+    if (!st.shadow.on && !st.stroke.on) v = 'none';
+    else if (v === 'none') v = 'custom';
+    sel.value = v;
+  }
+
+  function buildColours() {
+    $$('#colourModes [data-cmode]').forEach((b) => b.addEventListener('click', () => {
+      S.colors.mode = b.dataset.cmode;
+      renderColourRows(true);
+      styleChanged();
+    }));
+    const box = $('#colourRows');
+    box.addEventListener('click', (e) => {
+      const sw = e.target.closest('.swatch');
+      if (sw) return setRowColour(sw.closest('.colour-row').dataset.key, sw.dataset.c);
+      const pal = e.target.closest('.palette');
+      if (pal) { S.colors.palette = pal.dataset.pal; S.colors.offset = 0; renderColourRows(true); return styleChanged(); }
+      if (e.target.closest('#btnShuffle')) { S.colors.offset = (S.colors.offset + 1) % 12; return styleChanged(); }
+    });
+    box.addEventListener('input', (e) => {
+      if (e.target.type !== 'color') return;
+      const row = e.target.closest('.colour-row');
+      const key = row.dataset.key;
+      // live update without rebuilding the row (keeps the native picker open)
+      if (key === '*') { S.style.text.type = 'solid'; S.style.text.c1 = e.target.value; S.style.preset = null; syncControls(); }
+      else S.colors.words[key] = e.target.value;
+      e.target.parentElement.style.setProperty('--c', e.target.value);
+      $$('.swatch', row).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === e.target.value.toLowerCase())));
+      styleChanged();
+    });
+    box.addEventListener('change', (e) => { if (e.target.type === 'color') renderColourRows(true); });
+    $('#btnResetWordColours').onclick = () => {
+      for (const w of uniqueWords()) delete S.colors.words[w];
+      renderColourRows(true); styleChanged(); toast('Word colours reset');
+    };
+    $('#effectSel').addEventListener('change', (e) => applyEffect(e.target.value));
+    renderColourRows(true);
+    syncEffect();
   }
 
   /* ---------------------------------------------------------------- style panel */
@@ -270,6 +433,7 @@
     const base = clone(DEFAULT_STYLE);
     S.style = deepMerge(deepMerge(base, keep), clone({ text: p.text, bg: p.bg, shadow: p.shadow, stroke: p.stroke }));
     S.style.preset = p.id;
+    S.colors.effect = 'custom';
     syncControls();
     styleChanged(false);
   }
@@ -361,6 +525,8 @@
   }
 
   function styleChanged() {
+    syncEffect();
+    renderColourRows();
     invalidateAll();
     if (studio.open) scheduleStudio();
     save();
@@ -491,7 +657,7 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cssW = stage.clientWidth || 300;
     const pad = Math.max(16, Math.min(S.style.padding, 36));
-    const opts = { text: S.text, font: card.font, style: S.style, scale: dpr, width: Math.round(cssW * dpr), padding: pad };
+    const opts = { text: S.text, font: card.font, style: S.style, scale: dpr, width: Math.round(cssW * dpr), padding: pad, colorFor: colorFn() };
     const r = render(card.canvas, opts);
     const minH = Math.round(150 * dpr);
     if (r.height < minH) render(card.canvas, Object.assign(opts, { height: minH }));  // fill the preview box
@@ -505,7 +671,7 @@
   function exportOptions(font, over = {}) {
     const fmt = over.format || S.exp.format;
     const style = over.transparent ? Object.assign(clone(S.style), { bg: Object.assign(clone(S.style.bg), { type: 'none' }) }) : S.style;
-    const o = { text: S.text, font, style, opaque: fmt === 'jpeg' };
+    const o = { text: S.text, font, style, opaque: fmt === 'jpeg', colorFor: colorFn() };
     if (S.exp.canvas === 'auto') {
       o.scale = S.exp.scale;
       o.maxWidth = 1100;
@@ -709,7 +875,9 @@
   }
 
   function shareLink() {
-    const data = { t: S.text, s: S.style };
+    const used = {};
+    for (const w of uniqueWords()) if (S.colors.words[w]) used[w] = S.colors.words[w];
+    const data = { t: S.text, s: S.style, c: { mode: S.colors.mode, palette: S.colors.palette, offset: S.colors.offset, words: used } };
     if (studio.open) data.f = stFontId;
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const url = location.origin + location.pathname + '#d=' + b64;
@@ -742,6 +910,7 @@
     buildGallery();
     buildStudio();
     buildHelp();
+    buildColours();
 
     $$('#modeTabs [data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
     input.addEventListener('input', () => onInput(false));

@@ -79,6 +79,7 @@
    *   padding    – overrides style.padding (design px)
    *   sizeFactor – multiplies the font size (used for fixed social sizes)
    *   opaque     – force a white background when the style is transparent (JPG)
+   *   colorFor   – optional (word, index) => colour, for per-word / multi-colour text
    * @returns {{width:number,height:number,fontPx:number}}
    */
   function render(canvas, o) {
@@ -178,7 +179,27 @@
     } else {
       applyShadow(true);
     }
-    pos.forEach((p) => p.text && ctx.fillText(p.text, p.x, p.y));
+    if (typeof o.colorFor === 'function') {
+      // Per-word colours: draw each word at its offset in the line. Words are split on spaces,
+      // so Telugu shaping (conjuncts, vowel signs) is never broken.
+      const base = ctx.fillStyle;
+      let wi = 0;
+      pos.forEach((p) => {
+        if (!p.text) return;
+        let prefix = '';
+        p.text.split(' ').forEach((w, j) => {
+          if (j > 0) prefix += ' ';
+          if (w) {
+            const x = p.x + (prefix ? ctx.measureText(prefix).width : 0);
+            ctx.fillStyle = o.colorFor(w, wi++) || base;
+            ctx.fillText(w, x, p.y);
+          }
+          prefix += w;
+        });
+      });
+    } else {
+      pos.forEach((p) => p.text && ctx.fillText(p.text, p.x, p.y));
+    }
     applyShadow(false);
 
     return { width: W, height: H, fontPx: px };
