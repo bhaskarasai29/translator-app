@@ -14,6 +14,7 @@ No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
 | **27 fonts** | Suguna (bundled in `fonts/`) plus every Telugu family on Google Fonts (Ramabhadra, Ponnala, Gidugu, Mandali, NTR, Sirivennela, Suranna, Tiro Telugu, Noto…). The Google fonts are under the SIL OFL, so they're free for personal & commercial use. Fonts load lazily as you scroll. |
 | **Colours** | 12 colour themes (Royal Gold, Sankranti, Neon Night, Temple Red, Peacock, Sticker, Ugadi…) · solid or gradient text · solid / gradient / transparent background · 🎲 random palettes |
 | **Effects** | Shadow or neon glow (colour, blur, offset) · outline (colour, width) · size, weight, alignment, line height, letter spacing, padding |
+| **Quick downloads** | Every font card has **PNG** (image with background), **Transparent** (PNG without background) and **Font** (the .ttf file) buttons |
 | **Studio** | Click any font to open it big. Switch fonts with ← →, then export **PNG / JPG / WEBP** at 1×–4×, or fixed sizes: Instagram square, WhatsApp/Instagram story, YouTube wide, banner |
 | **Share** | Copy the image to the clipboard, share via the phone share sheet, copy the Telugu text, or copy a **link to your exact design** |
 | **App feel** | Installable PWA (works offline after first visit), dark/light mode, favourites, search, filters, keyboard shortcuts, responsive mobile layout with a bottom-sheet style panel |

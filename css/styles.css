@@ -418,7 +418,7 @@ select:disabled { opacity: .5; cursor: not-allowed; }
 .fc-stage {
   position: relative; display: block; width: 100%;
   padding: 0; border: 0; background: var(--surface-2);
-  min-height: 140px;
+  min-height: 150px;
   cursor: zoom-in;
 }
 .font-card.transparent .fc-stage { background: var(--checker); }
@@ -441,10 +441,31 @@ select:disabled { opacity: .5; cursor: not-allowed; }
 .font-card.loading canvas { opacity: 0; }
 @keyframes shimmer { to { background-position: -150% 0; } }
 
+/* PNG / Transparent / Font buttons under each preview */
+.fc-downloads {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 10px 12px 0;
+}
+.dl-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 7px 14px;
+  border: 1px solid #c9c9c9;
+  border-radius: 3px;
+  background: #efefef;
+  color: #111;
+  font: 500 14px/1.2 Arial, "Helvetica Neue", sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.dl-btn:hover { background: #e3e3e3; border-color: #a9a9a9; }
+.dl-btn:active { background: #d6d6d6; }
+[data-theme="dark"] .dl-btn { background: #2b2745; border-color: #4a4470; color: #f3f1fb; }
+[data-theme="dark"] .dl-btn:hover { background: #363057; border-color: #625a92; }
+
 .font-card footer {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 11px 12px 11px 14px;
-  border-top: 1px solid var(--line);
+  padding: 10px 12px 11px 14px;
 }
 .fc-meta { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
 .fc-meta h3 { margin: 0; font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -520,7 +541,7 @@ dialog[open] { animation: pop .25s var(--ease); }
 .export-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .export-btns .primary { grid-column: 1 / -1; justify-content: center; padding: 12px; font-size: 15px; }
 .export-btns .btn { justify-content: center; }
-.export-btns a.btn { grid-column: 1 / -1; }
+.export-btns a.btn { grid-column: 1 / -1; color: var(--text); }
 .grow { flex: 1; }
 
 .panel.in-studio { position: static; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }

@@ -35,13 +35,46 @@ window.TELUGU_FONTS = [
   { name: 'Tiro Telugu',          cat: 'Serif',   w: [400], note: 'Calligraphic serif by Tiro Typeworks' },
 ];
 
+/* Official TTF files in Google's font repository (github.com/google/fonts), used by the "Font" button. */
+const GOOGLE_TTF = {
+  'Ramabhadra': 'ramabhadra/Ramabhadra-Regular.ttf',
+  'Ponnala': 'ponnala/Ponnala-Regular.ttf',
+  'Gidugu': 'gidugu/Gidugu-Regular.ttf',
+  'Timmana': 'timmana/Timmana-Regular.ttf',
+  'Ravi Prakash': 'raviprakash/RaviPrakash-Regular.ttf',
+  'Lakki Reddy': 'lakkireddy/LakkiReddy-Regular.ttf',
+  'Gurajada': 'gurajada/Gurajada-Regular.ttf',
+  'Baloo Tammudu 2': 'balootammudu2/BalooTammudu2[wght].ttf',
+  'Sirivennela': 'sirivennela/Sirivennela-Regular.ttf',
+  'Akaya Telivigala': 'akayatelivigala/AkayaTelivigala-Regular.ttf',
+  'Mandali': 'mandali/Mandali-Regular.ttf',
+  'NTR': 'ntr/NTR-Regular.ttf',
+  'Mallanna': 'mallanna/Mallanna-Regular.ttf',
+  'Tenali Ramakrishna': 'tenaliramakrishna/TenaliRamakrishna-Regular.ttf',
+  'Dhurjati': 'dhurjati/Dhurjati-Regular.ttf',
+  'Chathura': 'chathura/Chathura-Regular.ttf',
+  'Noto Sans Telugu': 'notosanstelugu/NotoSansTelugu[wdth,wght].ttf',
+  'Hind Guntur': 'hindguntur/HindGuntur-Regular.ttf',
+  'Anek Telugu': 'anektelugu/AnekTelugu[wdth,wght].ttf',
+  'Peddana': 'peddana/Peddana-Regular.ttf',
+  'Suranna': 'suranna/Suranna-Regular.ttf',
+  'Suravaram': 'suravaram/Suravaram-Regular.ttf',
+  'Ramaraja': 'ramaraja/Ramaraja-Regular.ttf',
+  'Sree Krushnadevaraya': 'sreekrushnadevaraya/SreeKrushnadevaraya-Regular.ttf',
+  'Noto Serif Telugu': 'notoseriftelugu/NotoSerifTelugu[wght].ttf',
+  'Tiro Telugu': 'tirotelugu/TiroTelugu-Regular.ttf',
+};
+
 window.TELUGU_FONTS.forEach((f, i) => {
   f.id = f.name.toLowerCase().replace(/\s+/g, '-');
   f.order = i;
   f.css = `"${f.name}"`;
+  f.fileName = f.name.replace(/\s+/g, '') + '.ttf';
   if (f.local) {
     f.page = f.local;   // "Get this font" downloads the bundled file
+    f.ttf = f.local;
   } else {
+    f.ttf = 'https://raw.githubusercontent.com/google/fonts/main/ofl/' + encodeURI(GOOGLE_TTF[f.name]).replace(/,/g, '%2C');
     f.url = 'https://fonts.googleapis.com/css2?family=' + f.name.replace(/ /g, '+') +
             (f.w.length > 1 ? ':wght@' + f.w.join(';') : '') + '&display=swap';
     f.page = 'https://fonts.google.com/specimen/' + f.name.replace(/ /g, '+');

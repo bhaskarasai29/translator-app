@@ -397,18 +397,24 @@
       el.dataset.id = font.id;
       el.innerHTML = `
         <button class="fc-stage" aria-label="Open ${font.name} in studio"><canvas role="img" aria-label="Preview in ${font.name}"></canvas><span class="fc-open"><svg><use href="#i-expand"/></svg></span></button>
+        <div class="fc-downloads">
+          <button class="dl-btn act-png" title="Download PNG image with background">PNG</button>
+          <button class="dl-btn act-transparent" title="Download PNG image with transparent background">Transparent</button>
+          <a class="dl-btn act-font" href="${font.ttf}" target="_blank" rel="noopener" title="Download the ${font.name} font file (.ttf)">Font</a>
+        </div>
         <footer>
           <div class="fc-meta"><h3>${font.name}</h3><span class="tag tag-${font.cat.toLowerCase()}">${font.cat}</span><span class="fc-warn" hidden title="Font didn't load, so this preview uses your system Telugu font">offline</span></div>
           <div class="fc-actions">
             <button class="icon-btn sm fav" title="Favourite" aria-label="Favourite ${font.name}"><svg><use href="#i-heart"/></svg></button>
             <button class="icon-btn sm act-copy" title="Copy image" aria-label="Copy image"><svg><use href="#i-image"/></svg></button>
-            <button class="icon-btn sm act-dl" title="Download image" aria-label="Download ${font.name} image"><svg><use href="#i-download"/></svg></button>
           </div>
         </footer>`;
       const canvas = $('canvas', el);
       $('.fc-stage', el).onclick = () => openStudio(font.id);
       $('.fav', el).onclick = () => toggleFav(font.id);
-      $('.act-dl', el).onclick = () => quickExport(font, 'download');
+      $('.act-png', el).onclick = () => quickExport(font, 'png');
+      $('.act-transparent', el).onclick = () => quickExport(font, 'transparent');
+      $('.act-font', el).onclick = (e) => downloadFont(font, e);
       $('.act-copy', el).onclick = () => quickExport(font, 'copy');
       cards.set(font.id, { el, canvas, font });
       grid.appendChild(el);
@@ -482,7 +488,10 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cssW = stage.clientWidth || 300;
     const pad = Math.max(16, Math.min(S.style.padding, 36));
-    render(card.canvas, { text: S.text, font: card.font, style: S.style, scale: dpr, width: Math.round(cssW * dpr), padding: pad });
+    const opts = { text: S.text, font: card.font, style: S.style, scale: dpr, width: Math.round(cssW * dpr), padding: pad };
+    const r = render(card.canvas, opts);
+    const minH = Math.round(150 * dpr);
+    if (r.height < minH) render(card.canvas, Object.assign(opts, { height: minH }));  // fill the preview box
     card.canvas.style.height = (card.canvas.height / dpr) + 'px';
     card.el.classList.remove('loading');
     card.el.classList.toggle('transparent', S.style.bg.type === 'none');
@@ -490,9 +499,10 @@
   }
 
   /* ---------------------------------------------------------------- export */
-  function exportOptions(font) {
-    const fmt = S.exp.format;
-    const o = { text: S.text, font, style: S.style, opaque: fmt === 'jpeg' };
+  function exportOptions(font, over = {}) {
+    const fmt = over.format || S.exp.format;
+    const style = over.transparent ? Object.assign(clone(S.style), { bg: Object.assign(clone(S.style.bg), { type: 'none' }) }) : S.style;
+    const o = { text: S.text, font, style, opaque: fmt === 'jpeg' };
     if (S.exp.canvas === 'auto') {
       o.scale = S.exp.scale;
       o.maxWidth = 1100;
@@ -510,18 +520,18 @@
     return new Promise((res) => canvas.toBlob(res, type, quality));
   }
 
-  async function makeImage(font, forceType) {
+  async function makeImage(font, forceType, transparent) {
     await ensureFont(font, S.text);
     const c = document.createElement('canvas');
-    render(c, exportOptions(font));
+    render(c, exportOptions(font, { format: forceType, transparent }));
     const type = 'image/' + (forceType || S.exp.format);
     const blob = await canvasToBlob(c, type, 0.95);
     return { blob, canvas: c, type };
   }
 
-  function fileName(font, type) {
+  function fileName(font, type, suffix = '') {
     const ext = type.split('/')[1].replace('jpeg', 'jpg');
-    return `akshara-${font.id}-${Date.now().toString(36)}.${ext}`;
+    return `akshara-${font.id}${suffix}-${Date.now().toString(36)}.${ext}`;
   }
 
   // When hosted as a Claude artifact, downloads go through the host's save API.
@@ -550,10 +560,30 @@
       if (action === 'download') {
         const { blob, type } = await makeImage(font);
         if (await downloadBlob(blob, fileName(font, type))) toast(`Downloaded ${font.name} image`);
+      } else if (action === 'png' || action === 'transparent') {
+        const t = action === 'transparent';
+        const { blob, type } = await makeImage(font, 'png', t);
+        if (await downloadBlob(blob, fileName(font, type, t ? '-transparent' : ''))) toast(`Downloaded ${font.name} ${t ? 'transparent PNG' : 'PNG'}`);
       } else if (action === 'copy') {
         await copyImage(font);
       }
     } catch (e) { console.error(e); toast('Something went wrong while making the image'); }
+  }
+
+  // "Font" button: download the .ttf file. Falls back to opening the file link.
+  async function downloadFont(font, e) {
+    if (hostDownloads && !font.local) return;            // inside Claude: let the link open the file
+    if (e) e.preventDefault();
+    try {
+      const res = await fetch(font.ttf);
+      if (!res.ok) throw new Error(res.status);
+      const blob = await res.blob();
+      if (await downloadBlob(blob, font.fileName)) toast(`Downloaded ${font.fileName}`);
+    } catch (err) {
+      const a = document.createElement('a');
+      a.href = font.ttf; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
   }
 
   async function copyImage(font) {
@@ -599,6 +629,8 @@
     $('#stCopyImg').onclick = () => copyImage(studioFont());
     $('#stShare').onclick = () => shareImage(studioFont());
     $('#stCopyText').onclick = () => copyText(S.text);
+    $('#stTransparent').onclick = () => quickExport(studioFont(), 'transparent');
+    $('#stGetFont').onclick = (e) => downloadFont(studioFont(), e);
     $('#stText').addEventListener('input', (e) => {
       if (S.mode !== 'telugu') setMode('telugu');
       input.value = e.target.value;
@@ -643,10 +675,8 @@
     $('#stFont').value = f.id;
     if (document.activeElement !== $('#stText')) $('#stText').value = S.text;
     $('#stFav').classList.toggle('on', S.favs.includes(f.id));
-    $('#stGetFont').href = f.page;
-    if (f.local) $('#stGetFont').setAttribute('download', f.local.split('/').pop());
-    else $('#stGetFont').removeAttribute('download');
-    $('#stGetFont span').textContent = f.local ? 'Download font file' : 'Get this font';
+    $('#stGetFont').href = f.ttf;
+    $('#stGetFont span').textContent = `Font (${f.fileName})`;
     $('#stFontNote').textContent = `${f.cat} · ${f.note}`;
     scheduleStudio();
   }
