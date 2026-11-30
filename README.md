@@ -72,7 +72,9 @@ fonts/                  Bundled font files (Suguna)
 | l / L | ల / ళ | sh / Sh | శ / ష | ksh / jn | క్ష / జ్ఞ |
 | M | ం | H | ః | R | ఋ (kR → కృ) |
 
-**Smart spelling:** all-lowercase words are checked against a list of 440+ common words in `js/dictionary.js` (appudu → అప్పుడు, chaala → చాలా, vaadu → వాడు). Common endings are fixed too: `-udu` → ుడు, `-aadu` → ాడు, `-ledu` → లేదు. Add a capital anywhere in a word to skip this and type exact sounds. To add your own words, edit `js/dictionary.js`.
+**Dictionary matching:** every lowercase word you type is matched against ~126,000 real Telugu words (`data/`). If what you typed is already a real word it is kept; otherwise the most common word that sounds the same is used (appudu → అప్పుడు, kona → కోన). Tap any word in the result to pick another spelling, and your choice is remembered. On the 5,000 most-used Telugu words this gets **98.9%** right (the letter rules alone got 50.7%).
+
+**Smart spelling:** all-lowercase words are also checked against a hand-made list of 440+ common words in `js/dictionary.js` (appudu → అప్పుడు, chaala → చాలా, vaadu → వాడు). Common endings are fixed too: `-udu` → ుడు, `-aadu` → ాడు, `-ledu` → లేదు. Add a capital anywhere in a word to skip this and type exact sounds. To add your own words, edit `js/dictionary.js`.
 
 Before a consonant, `n` or `m` becomes ం automatically (andaru → అందరు), and so does an `m` at the end of a word (namaskaaram → నమస్కారం). Type `_` to break a combination or keep a final consonant (`nam_` → నమ్).
 
@@ -87,4 +89,5 @@ Anyone may use the published app, and the images people create with it are their
 Third-party parts keep their own licences:
 - Google Fonts families: SIL Open Font License 1.1, by their respective designers.
 - `fonts/suguna.ttf`: by its original authors. The file has no licence information embedded, so check its terms before commercial use.
+- Telugu word lists in `data/`: FrequencyWords (CC BY-SA 4.0) and the Hunspell te_IN dictionary (GPL v2+). See `data/README.md`.
 - Translation: [MyMemory](https://mymemory.translated.net/) free API (anonymous use is limited to about 5,000 characters/day).

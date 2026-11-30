@@ -5,7 +5,8 @@
 
   const FONTS = window.TELUGU_FONTS;
   const PRESETS = window.STYLE_PRESETS;
-  const { transliterate } = window.Transliterator;
+  const TL = window.Transliterator;
+  const { transliterate } = TL;
   const { render } = window.TextRenderer;
   const STORE_KEY = 'akshara:v1';
   const $ = (s, el = document) => el.querySelector(s);
@@ -31,7 +32,7 @@
   };
 
   const HINTS = {
-    phonetic: 'Type Telugu words in English letters and they turn into Telugu as you type. Common words like appudu → అప్పుడు are corrected automatically. For exact sounds use capitals: A=ఆ, E=ఏ, O=ఓ, T=ట, D=డ, N=ణ, L=ళ, Sh=ష, M=ం.',
+    phonetic: 'Type Telugu words in English letters and they turn into Telugu as you type. Words are matched against a Telugu dictionary (appudu → అప్పుడు). Tap any word on the right to pick another spelling. For exact sounds use capitals: A=ఆ, E=ఏ, O=ఓ, T=ట, D=డ, N=ణ, L=ళ, Sh=ష, M=ం.',
     translate: 'Type an English sentence and get its meaning in Telugu. Needs an internet connection.',
     telugu: 'Type or paste Telugu text directly. Use the swap button to go back to typing in English letters.',
   };
@@ -49,6 +50,8 @@
     exp: { format: 'png', scale: 2, canvas: 'auto' },
     // Colours section: mode = word | multi ; words = saved colour per word (kept forever)
     colors: { mode: 'word', words: {}, palette: 'rainbow', offset: 0, effect: 'none' },
+    // spellings the person picked for typed words (typed lowercase → Telugu), used every time
+    choices: {},
   };
 
   const SWATCHES = ['#ffffff', '#e5293a', '#8b1c22', '#ff9a3c', '#ff6a1a', '#f2c335', '#ffe14d',
@@ -71,6 +74,7 @@
         S.inputs = Object.assign({ telugu: '', phonetic: '', translate: '' }, saved.inputs || {});
         S.colors = Object.assign({ mode: 'word', words: {}, palette: 'rainbow', offset: 0, effect: 'none' }, saved.colors || {});
         if (S.colors.mode !== 'multi') S.colors.mode = 'word';   // "One colour" was removed
+        S.choices = Object.assign({}, saved.choices || {});
       }
     } catch (e) { /* storage unavailable */ }
 
@@ -97,8 +101,8 @@
   function writeSave() {
     {
       try {
-        const { mode, inputs, text, style, favs, cat, sort, theme, exp, colors } = S;
-        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, inputs, text, style, favs, cat, sort, theme, exp, colors, styleVersion: STYLE_VERSION }));
+        const { mode, inputs, text, style, favs, cat, sort, theme, exp, colors, choices } = S;
+        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, inputs, text, style, favs, cat, sort, theme, exp, colors, choices, styleVersion: STYLE_VERSION }));
       } catch (e) { /* ignore */ }
     }
   }
@@ -212,7 +216,7 @@
     const v = input.value;
     S.inputs[S.mode] = v;
     if (S.mode === 'telugu') setText(v);
-    else if (S.mode === 'phonetic') setText(transliterate(v));
+    else if (S.mode === 'phonetic') setText(transliterate(v, { choices: S.choices }));
     else {
       clearTimeout(tTimer);
       if (!v.trim()) { setText(''); $('#convertedStatus').textContent = ''; return; }
@@ -254,9 +258,74 @@
   }
 
   function updateConverted() {
-    $('#convertedText').textContent = S.text || '';
+    const out = $('#convertedText');
+    closeWordMenu();
+    if (S.mode === 'phonetic' && S.inputs.phonetic) {
+      // each converted word is a button: tap it to pick another spelling
+      out.innerHTML = '';
+      for (const t of TL.transliterateTokens(S.inputs.phonetic, { choices: S.choices })) {
+        if (t.typed) {
+          const b = document.createElement('button');
+          b.className = 'tword' + (S.choices[t.typed.toLowerCase()] ? ' chosen' : '');
+          b.textContent = t.text;
+          b.dataset.typed = t.typed;
+          b.title = 'Tap to choose another spelling';
+          out.appendChild(b);
+        } else out.appendChild(document.createTextNode(t.text));
+      }
+    } else {
+      out.textContent = S.text || '';
+    }
     // small line under the result: what you typed (hidden when typing Telugu directly)
     $('#outSource').textContent = S.mode === 'telugu' ? '' : (S.inputs[S.mode] || '');
+  }
+
+  /* ---- "pick another spelling" menu ---- */
+  function closeWordMenu() {
+    const m = $('#wordMenu');
+    if (m) m.remove();
+  }
+
+  function openWordMenu(btn) {
+    closeWordMenu();
+    const typed = btn.dataset.typed;
+    const lower = typed.toLowerCase();
+    const alts = TL.alternatives(typed, { choices: S.choices });
+    const menu = document.createElement('div');
+    menu.id = 'wordMenu';
+    menu.className = 'word-menu';
+    menu.setAttribute('role', 'menu');
+    const TAGS = { yours: 'your pick', common: 'common', dictionary: 'dictionary', letters: 'as typed' };
+    menu.innerHTML = `<div class="wm-head"><span>${escapeHTML(typed)}</span><small>Choose the right spelling. It's remembered for next time.</small></div>` +
+      alts.map((a) => `<button role="menuitem" class="wm-item${a.text === btn.textContent ? ' current' : ''}" data-v="${escapeHTML(a.text)}"><b lang="te">${escapeHTML(a.text)}</b><small>${TAGS[a.tag]}</small></button>`).join('') +
+      (S.choices[lower] ? '<button role="menuitem" class="wm-reset" data-reset="1">Forget my choice</button>' : '');
+    const pane = btn.closest('.pane-out');
+    pane.appendChild(menu);
+    const pr = pane.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(br.left - pr.left, pr.width - menu.offsetWidth - 8)) + 'px';
+    menu.style.top = (br.bottom - pr.top + 6) + 'px';
+    menu.addEventListener('click', (e) => {
+      const it = e.target.closest('button');
+      if (!it) return;
+      if (it.dataset.reset) { delete S.choices[lower]; toast('Choice forgotten'); }
+      else { S.choices[lower] = it.dataset.v; toast(`Saved: ${typed} → ${it.dataset.v}`); }
+      save();
+      onInput(true);
+    });
+    const first = $('.wm-item', menu);
+    if (first) first.focus();
+  }
+
+  // Load the Telugu word lists: common words first (small), then the full dictionary in the background.
+  async function loadLexicon() {
+    const get = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const common = await get('data/lexicon-common.json');
+    if (common) { TL.setLexicon(common); if (S.mode === 'phonetic') onInput(true); }
+    const later = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+    later(async () => {
+      const extra = await get('data/lexicon-extra.json');
+      if (extra) { TL.setLexicon(undefined, extra); if (S.mode === 'phonetic') onInput(true); }
+    });
   }
 
   async function copyText(t) {
@@ -902,6 +971,14 @@
     $('#fromLang').addEventListener('change', () => setMode(modeFromSelects()));
     $('#toLang').addEventListener('change', () => setMode(modeFromSelects()));
     $('#btnSwap').onclick = swapLanguages;
+    $('#convertedText').addEventListener('click', (e) => {
+      const b = e.target.closest('.tword');
+      if (b) openWordMenu(b);
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#wordMenu') && !e.target.closest('.tword')) closeWordMenu();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeWordMenu(); });
     input.addEventListener('input', () => onInput(false));
     $('#btnClear').onclick = () => { input.value = ''; onInput(true); input.focus(); };
     $('#btnCopyText').onclick = () => copyText(S.text);
@@ -941,6 +1018,7 @@
 
     setMode(S.mode);
     if (S.mode === 'telugu' && !input.value) { input.value = S.text; S.inputs.telugu = S.text; }
+    loadLexicon();
 
     if (S.openFont && FONTS.some((f) => f.id === S.openFont)) openStudio(S.openFont);
 

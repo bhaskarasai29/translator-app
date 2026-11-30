@@ -77,6 +77,110 @@
 
   const isLetter = (ch) => !!ch && /[A-Za-z~]/.test(ch);
 
+  /* ---------- sounds-alike keys (used to match casual typing against a Telugu word list) ---------- */
+
+  const C2R = { // consonant → how people casually type it
+    'క': 'k', 'ఖ': 'kh', 'గ': 'g', 'ఘ': 'gh', 'ఙ': 'n', 'చ': 'ch', 'ఛ': 'chh', 'జ': 'j', 'ఝ': 'jh', 'ఞ': 'n',
+    'ట': 't', 'ఠ': 'th', 'డ': 'd', 'ఢ': 'dh', 'ణ': 'n', 'త': 't', 'థ': 'th', 'ద': 'd', 'ధ': 'dh', 'న': 'n',
+    'ప': 'p', 'ఫ': 'ph', 'బ': 'b', 'భ': 'bh', 'మ': 'm', 'య': 'y', 'ర': 'r', 'ఱ': 'r', 'ల': 'l', 'ళ': 'l',
+    'వ': 'v', 'శ': 'sh', 'ష': 'sh', 'స': 's', 'హ': 'h',
+  };
+  const V2R = { 'అ': 'a', 'ఆ': 'aa', 'ఇ': 'i', 'ఈ': 'ee', 'ఉ': 'u', 'ఊ': 'oo', 'ఋ': 'ru', 'ౠ': 'roo',
+    'ఎ': 'e', 'ఏ': 'e', 'ఐ': 'ai', 'ఒ': 'o', 'ఓ': 'o', 'ఔ': 'au' };
+  const S2R = { 'ా': 'aa', 'ి': 'i', 'ీ': 'ee', 'ు': 'u', 'ూ': 'oo', 'ృ': 'ru', 'ౄ': 'roo',
+    'ె': 'e', 'ే': 'e', 'ై': 'ai', 'ొ': 'o', 'ో': 'o', 'ౌ': 'au' };
+
+  /** Telugu word → how people usually type it in English letters (lowercase, lossy). */
+  function teluguToCasual(word, opts = {}) {
+    let out = '';
+    const chars = [...word.normalize('NFC').replace(/[\u200c\u200d]/g, '')];
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i], next = chars[i + 1];
+      if (C2R[ch]) {
+        out += C2R[ch];
+        if (next === VIRAMA) { i++; continue; }
+        if (S2R[next]) { out += next === 'ృ' && opts.ri ? 'ri' : S2R[next]; i++; continue; }
+        out += 'a';
+      } else if (V2R[ch]) out += V2R[ch];
+      else if (ch === ANUSVARA) out += /^[pbm]/.test(C2R[next] || '') || !next ? 'm' : 'n';
+      else if (ch === 'ః') out += 'h';
+      else if (ch === 'ఁ') { /* skip */ }
+      else out += ch;
+    }
+    return out;
+  }
+
+  function baseKey(roman) {
+    return roman.toLowerCase()
+      .replace(/x/g, 'ks').replace(/w/g, 'v').replace(/f/g, 'p').replace(/z/g, 'j').replace(/q/g, 'k')
+      .replace(/chh|ch/g, 'c').replace(/sh/g, 's')
+      .replace(/([kgtdpbcj])h/g, '$1')                          // aspiration is rarely typed
+      .replace(/[nm](?=[bcdgjklmnprstvyh])/g, 'M').replace(/m$/, 'M'); // ం / n / m before consonants
+  }
+  /** Loose key: ignores vowel length too (kona = కోన = కొన). */
+  function looseKey(roman) {
+    return baseKey(roman).replace(/aa/g, 'a').replace(/ee|ii/g, 'i').replace(/oo|uu/g, 'u').replace(/ae/g, 'e')
+      .replace(/([aeiou])\1+/g, '$1');
+  }
+  /** Strict key: keeps explicitly long vowels (aa, ee, oo) apart from short ones. */
+  function strictKey(roman) {
+    return baseKey(roman).replace(/aa/g, 'A').replace(/ee|ii/g, 'I').replace(/oo|uu/g, 'U').replace(/ae/g, 'e')
+      .replace(/([aeiou])\1+/g, '$1');
+  }
+
+  /* ---------- Telugu word lists (loaded on demand) ---------- */
+  // COMMON: looseKey → real words, most common first (from a frequency list)
+  // EXTRA:  looseKey → other dictionary words (no frequency; used only when no common word fits)
+  let COMMON = null, EXTRA = null, COMMONSET = null, EXTRASET = null;
+  function toSet(index) { const s = new Set(); for (const k in index) for (const w of index[k]) s.add(w); return s; }
+  function setLexicon(common, extra) {
+    if (common !== undefined) { COMMON = common; COMMONSET = common ? toSet(common) : null; }
+    if (extra !== undefined) { EXTRA = extra; EXTRASET = extra ? toSet(extra) : null; }
+  }
+  const hasLexicon = () => !!(COMMON || EXTRA);
+
+  function distance(a, b) {               // Levenshtein, on code points
+    a = [...a]; b = [...b];
+    const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = d[0]; d[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const t = d[j];
+        d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = t;
+      }
+    }
+    return d[b.length];
+  }
+
+  // Words whose typed form also keeps the explicitly long vowels (aa, ee, oo) come first.
+  function rank(list, word) {
+    const sk = strictKey(word);
+    const exact = list.filter((w) => strictKey(teluguToCasual(w)) === sk || strictKey(teluguToCasual(w, { ri: true })) === sk);
+    return [...exact, ...list.filter((w) => !exact.includes(w))];
+  }
+
+  /** Real-word candidates for a typed (lowercase) word: { common: [...], extra: [...] }, best first. */
+  function candidates(word) {
+    const key = looseKey(word);
+    const strict = core(applyEndingRules(word.toLowerCase()));
+    const common = COMMON ? rank(COMMON[key] || [], word) : [];
+    let extra = EXTRA ? rank(EXTRA[key] || [], word) : [];
+    extra = extra.map((w, i) => [w, i, distance(w, strict)]).sort((a, b) => a[2] - b[2] || a[1] - b[1]).map((x) => x[0]);
+    return { common, extra, strict };
+  }
+
+  /** Pick the best Telugu word for a casual lowercase word, or null to fall back to the letter rules. */
+  function bestWord(word) {
+    if (!hasLexicon()) return null;
+    const { common, extra, strict } = candidates(word);
+    if (COMMONSET && COMMONSET.has(strict)) return strict;          // what you typed is already a common word
+    if (common.length) return common[0];                            // most common word that sounds the same
+    if (EXTRASET && EXTRASET.has(strict)) return strict;
+    if (extra.length) return extra[0];
+    return null;
+  }
+
   /* ---------- smart layer: common words + spelling rules for casual (lowercase) typing ---------- */
 
   const dict = () => global.TELUGU_WORDS || {};
@@ -96,8 +200,14 @@
       const lower = word.toLowerCase();
       const casual = word === lower || (word.length > 1 && word.slice(1) === lower.slice(1));
       if (casual) {
+        const own = opts.choices;                                   // words the person picked themselves
+        if (own && Object.prototype.hasOwnProperty.call(own, lower)) return own[lower];
         const d = dict();
         if (Object.prototype.hasOwnProperty.call(d, lower)) return d[lower];
+        if (opts.lexicon !== false) {
+          const best = bestWord(lower);
+          if (best) return best;
+        }
         if (word === lower) return core(applyEndingRules(lower), opts);
       }
     }
@@ -110,6 +220,33 @@
    */
   function transliterate(input, opts = {}) {
     return String(input).replace(/[A-Za-z~_]+/g, (w) => convertWord(w, opts));
+  }
+
+  /** Same as transliterate, but returns pieces: [{ text, typed? }] — typed is set for converted words. */
+  function transliterateTokens(input, opts = {}) {
+    const out = [];
+    String(input).split(/([A-Za-z~_]+)/).forEach((part, i) => {
+      if (!part) return;
+      if (i % 2) out.push({ text: convertWord(part, opts), typed: part });
+      else out.push({ text: part });
+    });
+    return out;
+  }
+
+  /** Every sensible Telugu spelling for a typed word (for the "pick another spelling" menu). */
+  function alternatives(word, opts = {}) {
+    const lower = word.toLowerCase();
+    const seen = new Set(), list = [];
+    const add = (w, tag) => { if (w && !seen.has(w)) { seen.add(w); list.push({ text: w, tag }); } };
+    if (opts.choices && opts.choices[lower]) add(opts.choices[lower], 'yours');
+    const d = dict();
+    if (Object.prototype.hasOwnProperty.call(d, lower)) add(d[lower], 'common');
+    const c = candidates(lower);
+    c.common.slice(0, 6).forEach((w) => add(w, 'common'));
+    c.extra.slice(0, 4).forEach((w) => add(w, 'dictionary'));
+    add(core(word), 'letters');                    // exactly as typed, letter by letter
+    add(core(applyEndingRules(lower)), 'letters');
+    return list;
   }
 
   /* ---------- core letter-by-letter engine ---------- */
@@ -183,6 +320,7 @@
     ['Examples', 'namaskaaram నమస్కారం · telugu తెలుగు · appudu అప్పుడు · kRShNa కృష్ణ'],
   ];
 
-  global.Transliterator = { transliterate, CHEATSHEET, core };
-  if (typeof module !== 'undefined') module.exports = { transliterate, CHEATSHEET, core };
+  const api = { transliterate, transliterateTokens, alternatives, CHEATSHEET, core, teluguToCasual, looseKey, strictKey, setLexicon, hasLexicon, candidates, bestWord, applyEndingRules };
+  global.Transliterator = api;
+  if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

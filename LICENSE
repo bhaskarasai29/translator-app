@@ -19,6 +19,11 @@ The following are not owned by brotherstwin and remain under their own terms:
     respective designers.
   - fonts/suguna.ttf: Suguna font, by its original authors, under its
     own licence.
+  - data/lexicon-common.json: Telugu word frequencies from FrequencyWords
+    by Hermit Dave (OpenSubtitles), CC BY-SA 4.0.
+  - data/lexicon-extra.json: Hunspell Telugu dictionary (te_IN) word list,
+    GNU GPL v2 or later.
+    See data/README.md for details.
   - Translation results from the MyMemory API (https://mymemory.translated.net/),
     under MyMemory's terms of service.
 

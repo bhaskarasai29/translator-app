@@ -1,6 +1,6 @@
 /*! Akshara — Telugu Font Studio | Copyright (c) 2026 brotherstwin. All rights reserved. */
 /* Service worker: offline app shell + cached Google Fonts */
-const VERSION = 'akshara-v3';
+const VERSION = 'akshara-v4';
 const SHELL = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './fonts/suguna.ttf',
+  './data/lexicon-common.json',
 ];
 
 self.addEventListener('install', (e) => {
