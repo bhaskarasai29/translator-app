@@ -15,12 +15,14 @@
   /* ---------------------------------------------------------------- state */
   const DEFAULT_STYLE = {
     size: 56, weight: 400, align: 'center', lineHeight: 1.35, letterSpacing: 0, padding: 40,
-    text:   { type: 'solid', c1: '#ffffff', c2: '#ffd36b', angle: 90 },
-    bg:     { type: 'gradient', c1: '#ff9f43', c2: '#ee3d6e', angle: 135 },
-    shadow: { on: true, color: '#5a1022', blur: 12, x: 0, y: 5 },
+    text:   { type: 'solid', c1: '#111111', c2: '#ffd36b', angle: 90 },
+    bg:     { type: 'solid', c1: '#ffffff', c2: '#f1f1f1', angle: 135 },
+    shadow: { on: false, color: '#000000', blur: 12, x: 0, y: 5 },
     stroke: { on: false, color: '#111111', width: 3 },
-    preset: 'sankranti',
+    preset: 'classic',
   };
+  // Bump when DEFAULT_STYLE changes so everyone gets the new default once.
+  const STYLE_VERSION = 2;
 
   const SAMPLES = {
     telugu: window.SAMPLE_TEXTS,
@@ -51,7 +53,8 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved) {
-        Object.assign(S, saved, { style: deepMerge(clone(DEFAULT_STYLE), saved.style || {}) });
+        const keepStyle = saved.styleVersion === STYLE_VERSION;
+        Object.assign(S, saved, { style: keepStyle ? deepMerge(clone(DEFAULT_STYLE), saved.style || {}) : clone(DEFAULT_STYLE) });
         S.inputs = Object.assign({ telugu: '', phonetic: '', translate: '' }, saved.inputs || {});
       }
     } catch (e) { /* storage unavailable */ }
@@ -75,7 +78,7 @@
     saveTimer = setTimeout(() => {
       try {
         const { mode, inputs, text, style, favs, cat, sort, theme, exp } = S;
-        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, inputs, text, style, favs, cat, sort, theme, exp }));
+        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, inputs, text, style, favs, cat, sort, theme, exp, styleVersion: STYLE_VERSION }));
       } catch (e) { /* ignore */ }
     }, 250);
   }

@@ -417,7 +417,7 @@ select:disabled { opacity: .5; cursor: not-allowed; }
 .font-card:hover { transform: translateY(-3px); border-color: var(--line-2); box-shadow: var(--glow); }
 .fc-stage {
   position: relative; display: block; width: 100%;
-  padding: 0; border: 0; background: var(--surface-2);
+  padding: 0; border: 0; background: #ffffff;
   min-height: 150px;
   cursor: zoom-in;
 }
