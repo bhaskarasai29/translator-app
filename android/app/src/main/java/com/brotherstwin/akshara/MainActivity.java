@@ -1,0 +1,294 @@
+/*
+ * Akshara — Telugu Font Studio (Android)
+ * Copyright (c) 2026 brotherstwin. All rights reserved.
+ *
+ * A full-screen WebView that runs the bundled web app (assets/www) offline.
+ * Pages are served from https://appassets.androidplatform.net/ so storage, fetch() and
+ * Google Fonts work like on the website. Links to other sites open in the phone's browser.
+ * Images and font files are saved to Downloads/Akshara through a small JavaScript bridge.
+ */
+package com.brotherstwin.akshara;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+public class MainActivity extends Activity {
+
+    static final String HOST = "appassets.androidplatform.net";
+    static final String START_URL = "https://" + HOST + "/index.html";
+
+    private WebView web;
+
+    // a save that is waiting for the storage permission (Android 7–9 only)
+    private byte[] pendingBytes;
+    private String pendingName;
+    private String pendingMime;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#0F0C1D"));
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setTextZoom(100);
+
+        web.addJavascriptInterface(new Bridge(), "AksharaAndroid");
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new AppClient());
+
+        if (savedInstanceState != null) {
+            web.restoreState(savedInstanceState);
+        } else {
+            web.loadUrl(START_URL);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        web.saveState(outState);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) {
+            web.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            web.destroy();
+        }
+        super.onDestroy();
+    }
+
+    /* ------------------------------------------------------------------ serving the bundled app */
+
+    private class AppClient extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri url = request.getUrl();
+            if (!HOST.equals(url.getHost())) {
+                return null;                        // fonts, translation, etc. go to the network
+            }
+            String path = url.getPath();
+            if (path == null || path.equals("/") || path.isEmpty()) {
+                path = "/index.html";
+            }
+            if (path.contains("..")) {
+                return notFound();
+            }
+            try {
+                InputStream in = getAssets().open("www" + path);
+                WebResourceResponse r = new WebResourceResponse(mimeFor(path), encodingFor(path), in);
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Access-Control-Allow-Origin", "*");
+                headers.put("Cache-Control", "no-cache");
+                r.setResponseHeaders(headers);
+                return r;
+            } catch (IOException e) {
+                return notFound();
+            }
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            Uri url = request.getUrl();
+            if (HOST.equals(url.getHost())) {
+                return false;
+            }
+            openExternal(url);                      // other sites open in the phone's browser
+            return true;
+        }
+    }
+
+    private WebResourceResponse notFound() {
+        WebResourceResponse r = new WebResourceResponse("text/plain", "utf-8",
+                new ByteArrayInputStream("Not found".getBytes(StandardCharsets.UTF_8)));
+        r.setStatusCodeAndReasonPhrase(404, "Not Found");
+        return r;
+    }
+
+    private static String mimeFor(String path) {
+        String p = path.toLowerCase(Locale.ROOT);
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".js")) return "application/javascript";
+        if (p.endsWith(".json") || p.endsWith(".webmanifest")) return "application/json";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".ttf")) return "font/ttf";
+        if (p.endsWith(".woff2")) return "font/woff2";
+        return "application/octet-stream";
+    }
+
+    private static String encodingFor(String path) {
+        String m = mimeFor(path);
+        return m.startsWith("text/") || m.contains("javascript") || m.contains("json") || m.contains("svg") ? "utf-8" : null;
+    }
+
+    private void openExternal(Uri url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, url));
+        } catch (ActivityNotFoundException e) {
+            toast("No app can open this link");
+        }
+    }
+
+    /* ------------------------------------------------------------------ JavaScript bridge */
+
+    private class Bridge {
+        @JavascriptInterface
+        public boolean isApp() {
+            return true;
+        }
+
+        /** Save a file (base64) to Downloads/Akshara. */
+        @JavascriptInterface
+        public void saveFile(String base64, String fileName, String mime) {
+            final byte[] bytes;
+            try {
+                bytes = Base64.decode(base64, Base64.DEFAULT);
+            } catch (IllegalArgumentException e) {
+                toastOnUi("Couldn't save the file");
+                return;
+            }
+            final String name = safeName(fileName);
+            final String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime;
+            runOnUiThread(() -> save(bytes, name, type));
+        }
+
+        @JavascriptInterface
+        public void copyText(String text) {
+            runOnUiThread(() -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("Akshara", text));
+                }
+            });
+        }
+    }
+
+    private static String safeName(String n) {
+        if (n == null || n.trim().isEmpty()) return "akshara-file";
+        return n.replaceAll("[\\\\/:*?\"<>|]", "_");
+    }
+
+    private void save(byte[] bytes, String name, String mime) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            saveWithMediaStore(bytes, name, mime);
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            pendingBytes = bytes;
+            pendingName = name;
+            pendingMime = mime;
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 7);
+            return;
+        }
+        saveLegacy(bytes, name);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != 7 || pendingBytes == null) return;
+        byte[] b = pendingBytes;
+        String n = pendingName;
+        pendingBytes = null;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            saveLegacy(b, n);
+        } else {
+            toast("Storage permission is needed to save to Downloads");
+        }
+    }
+
+    private void saveWithMediaStore(byte[] bytes, String name, String mime) {
+        ContentResolver cr = getContentResolver();
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Akshara");
+        Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+        if (uri == null) {
+            toast("Couldn't save the file");
+            return;
+        }
+        try (OutputStream out = cr.openOutputStream(uri)) {
+            if (out == null) throw new IOException("no stream");
+            out.write(bytes);
+            toast("Saved to Downloads/Akshara: " + name);
+        } catch (IOException e) {
+            toast("Couldn't save the file");
+        }
+    }
+
+    private void saveLegacy(byte[] bytes, String name) {
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Akshara");
+        if (!dir.exists() && !dir.mkdirs()) {
+            toast("Couldn't create Downloads/Akshara");
+            return;
+        }
+        File f = new File(dir, name);
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            out.write(bytes);
+            toast("Saved to Downloads/Akshara: " + name);
+        } catch (IOException e) {
+            toast("Couldn't save the file");
+        }
+    }
+
+    private void toast(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+    }
+
+    private void toastOnUi(String msg) {
+        runOnUiThread(() -> toast(msg));
+    }
+}

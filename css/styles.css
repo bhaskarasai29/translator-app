@@ -794,6 +794,8 @@ dialog[open] { animation: pop .25s var(--ease); }
   .grid { gap: 12px; }
 }
 
+.in-android-app #btnInstall, .in-android-app #btnShareLink { display: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

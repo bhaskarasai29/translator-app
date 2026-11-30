@@ -23,6 +23,18 @@ No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
 
 Previews and exports use the same canvas renderer, so the image you download looks exactly like the preview.
 
+## Android app (APK)
+
+The `android/` folder is an Android Studio project that wraps the app as **Akshara**. The whole web app is copied inside the APK when it's built, so it works offline. Translation and Google Fonts still need internet. Images and fonts are saved to **Downloads/Akshara** on the phone.
+
+**Build the APK:**
+1. Install [Android Studio](https://developer.android.com/studio).
+2. Choose **File → Open**, then pick the `android` folder and wait for Gradle sync to finish.
+3. For a quick test build: **Build → Build App Bundle(s) / APK(s) → Build APK(s)**. You'll find it at `android/app/build/outputs/apk/debug/app-debug.apk`.
+4. For a build to share: **Build → Generate Signed App Bundle / APK… → APK**. Create your own key and keep it safe, because every future update must be signed with the same key.
+
+**Install on a phone:** copy the APK over, open it, and allow *Install unknown apps* when asked.
+
 ## Run locally
 
 ```bash

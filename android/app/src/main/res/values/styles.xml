@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AksharaTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/akshara_bg</item>
+        <item name="android:statusBarColor">@color/akshara_bg</item>
+        <item name="android:navigationBarColor">@color/akshara_bg</item>
+        <item name="android:colorAccent">@color/akshara_accent</item>
+    </style>
+    <color name="akshara_bg">#0F0C1D</color>
+    <color name="akshara_accent">#EE3D6E</color>
+</resources>

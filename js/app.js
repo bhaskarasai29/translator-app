@@ -382,6 +382,7 @@
 
   async function copyText(t) {
     if (!t) return toast('Nothing to copy');
+    if (androidApp && androidApp.copyText) { androidApp.copyText(t); return toast('Text copied'); }
     try { await navigator.clipboard.writeText(t); toast('Telugu text copied'); }
     catch (e) { toast('Copy failed, please select and copy manually'); }
   }
@@ -999,7 +1000,20 @@
     window.claude.use('downloads').then((d) => { hostDownloads = d; }).catch(() => {});
   }
 
+  // Inside the Akshara Android app, files are saved to Downloads/Akshara through the app.
+  const androidApp = window.AksharaAndroid && typeof window.AksharaAndroid.saveFile === 'function' ? window.AksharaAndroid : null;
+  const blobToBase64 = (blob) => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1] || '');
+    r.onerror = rej;
+    r.readAsDataURL(blob);
+  });
+
   async function downloadBlob(blob, name) {
+    if (androidApp) {
+      try { androidApp.saveFile(await blobToBase64(blob), name, blob.type || ''); return false; }   // the app shows its own message
+      catch (e) { toast('Couldn’t save the file'); return false; }
+    }
     if (hostDownloads) {
       try { await hostDownloads.save({ filename: name, data: blob }); return true; }
       catch (e) { if (!e || e.code !== 'declined') toast('Download isn’t available here'); return false; }
@@ -1031,7 +1045,7 @@
 
   // "Font" button: download the .ttf file. Falls back to opening the file link.
   async function downloadFont(font, e) {
-    if (hostDownloads && !font.local) return;            // inside Claude: let the link open the file
+    if (hostDownloads && !font.local && !androidApp) return;   // inside Claude: let the link open the file
     if (e) e.preventDefault();
     try {
       const res = await fetch(font.ttf);
@@ -1253,7 +1267,8 @@
 
     if (S.openFont && FONT_BY_ID.has(S.openFont)) openStudio(S.openFont);
 
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    if (androidApp) document.documentElement.classList.add('in-android-app');
+    if (!androidApp && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
     // redraw once web fonts finish loading
