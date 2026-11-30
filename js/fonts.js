@@ -83,6 +83,7 @@ window.TELUGU_FONTS.forEach((f, i) => {
 
 /* Style presets (colour themes). Every field is optional and is merged over the current style. */
 window.STYLE_PRESETS = [
+  { id: 'grey',     name: 'Light Grey',   text: { type: 'solid', c1: '#111111' }, bg: { type: 'solid', c1: '#e6e6e9' }, shadow: { on: false }, stroke: { on: false } },
   { id: 'classic',  name: 'Classic',      text: { type: 'solid', c1: '#111111' }, bg: { type: 'solid', c1: '#ffffff' }, shadow: { on: false }, stroke: { on: false } },
   { id: 'gold',     name: 'Royal Gold',   text: { type: 'gradient', c1: '#fff1a8', c2: '#c8892b', angle: 90 }, bg: { type: 'gradient', c1: '#140d2e', c2: '#2b1a55', angle: 135 }, shadow: { on: true, color: '#000000', blur: 18, x: 0, y: 6 }, stroke: { on: false } },
   { id: 'sankranti',name: 'Sankranti',    text: { type: 'solid', c1: '#ffffff' }, bg: { type: 'gradient', c1: '#ff9f43', c2: '#ee3d6e', angle: 135 }, shadow: { on: true, color: '#5a1022', blur: 12, x: 0, y: 5 }, stroke: { on: false } },

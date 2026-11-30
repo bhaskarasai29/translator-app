@@ -17,13 +17,13 @@
   const DEFAULT_STYLE = {
     size: 56, weight: 400, align: 'center', lineHeight: 1.35, letterSpacing: 0, padding: 40,
     text:   { type: 'solid', c1: '#111111', c2: '#ffd36b', angle: 90 },
-    bg:     { type: 'solid', c1: '#ffffff', c2: '#f1f1f1', angle: 135 },
+    bg:     { type: 'solid', c1: '#e6e6e9', c2: '#f4f4f6', angle: 135 },
     shadow: { on: false, color: '#000000', blur: 12, x: 0, y: 5 },
     stroke: { on: false, color: '#111111', width: 3 },
-    preset: 'classic',
+    preset: 'grey',
   };
   // Bump when DEFAULT_STYLE changes so everyone gets the new default once.
-  const STYLE_VERSION = 2;
+  const STYLE_VERSION = 3;
 
   const PLACEHOLDERS = {
     telugu: 'ఇక్కడ తెలుగులో టైప్ చేయండి లేదా పేస్ట్ చేయండి…',
@@ -69,8 +69,14 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (saved) {
-        const keepStyle = saved.styleVersion === STYLE_VERSION;
-        Object.assign(S, saved, { style: keepStyle ? deepMerge(clone(DEFAULT_STYLE), saved.style || {}) : clone(DEFAULT_STYLE) });
+        // v2 → v3: the plain white default background becomes light grey; everything else is kept
+        const v = saved.styleVersion || 1;
+        let style = v >= 2 ? deepMerge(clone(DEFAULT_STYLE), saved.style || {}) : clone(DEFAULT_STYLE);
+        if (v === 2 && style.bg.type === 'solid' && /^#fff(fff)?$/i.test(style.bg.c1)) {
+          style.bg = clone(DEFAULT_STYLE.bg);
+          if (style.preset === 'classic') style.preset = 'grey';
+        }
+        Object.assign(S, saved, { style });
         S.inputs = Object.assign({ telugu: '', phonetic: '', translate: '' }, saved.inputs || {});
         S.colors = Object.assign({ mode: 'word', words: {}, palette: 'rainbow', offset: 0, effect: 'none' }, saved.colors || {});
         if (S.colors.mode !== 'multi') S.colors.mode = 'word';   // "One colour" was removed
