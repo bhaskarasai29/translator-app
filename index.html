@@ -191,12 +191,21 @@
 
       <!-- ============ GALLERY ============ -->
       <section class="gallery" aria-label="Font previews">
+        <div class="font-pickers">
+          <label class="picker-card">
+            <span class="picker-title"><span lang="te">తెలుగు</span> Telugu fonts</span>
+            <select id="teluguFontSel" aria-label="Telugu fonts"></select>
+          </label>
+          <label class="picker-card">
+            <span class="picker-title">English fonts</span>
+            <select id="englishFontSel" aria-label="English fonts"></select>
+          </label>
+        </div>
         <div class="gallery-bar">
           <label class="search">
             <svg><use href="#i-search"/></svg>
             <input type="search" id="search" placeholder="Search fonts  ( / )" autocomplete="off" />
           </label>
-          <div class="chips" id="catChips"></div>
           <div class="gallery-right">
             <select id="sort" aria-label="Sort fonts">
               <option value="default">Featured</option>

@@ -15,6 +15,7 @@ No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
 | **Colours per word** | Below the text box: **Colour per word** (pick a colour for each word, remembered every time you use that word) or **Multi-colour** (Rainbow, Festive, Tiranga, Ocean, Royal, Candy palettes + shuffle). Effects: shadow, glow, outline, 3D, sticker |
 | **Colours** | 12 colour themes (Royal Gold, Sankranti, Neon Night, Temple Red, Peacock, Sticker, Ugadi…) · solid or gradient text · solid / gradient / transparent background · 🎲 random palettes |
 | **Effects** | Shadow or neon glow (colour, blur, offset) · outline (colour, width) · size, weight, alignment, line height, letter spacing, padding |
+| **Font pickers** | **తెలుగు Telugu fonts**: choose a collection with counts (All 27, Display 8, Script 3, Sans 9, Serif 7, favourites) or a single font. **English fonts**: pick one of 32 English styles (Poppins, Playfair Display, Lobster, Dancing Script, Bebas Neue…) for English letters and numbers mixed into your Telugu text |
 | **Quick downloads** | Every font card has **PNG** (image with background), **Transparent** (PNG without background) and **Font** (the .ttf file) buttons |
 | **Studio** | Click any font to open it big. Switch fonts with ← →, then export **PNG / JPG / WEBP** at 1×–4×, or fixed sizes: Instagram square, WhatsApp/Instagram story, YouTube wide, banner |
 | **Share** | Copy the image to the clipboard, share via the phone share sheet, copy the Telugu text, or copy a **link to your exact design** |

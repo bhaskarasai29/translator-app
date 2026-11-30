@@ -9,8 +9,10 @@
   const FALLBACK = '"Noto Sans Telugu", "Nirmala UI", "Gautami", "Telugu Sangam MN", "Kohinoor Telugu", sans-serif';
   const REF_GLYPHS = 'కొక్షృౄజ్ఞ';
 
-  function fontString(font, weight, px) {
-    return `${weight || 400} ${px}px ${font.css}, ${FALLBACK}`;
+  // latin: optional CSS family for English letters / numbers. Telugu letters aren't in it,
+  // so the browser falls through to the Telugu font for them.
+  function fontString(font, weight, px, latin) {
+    return `${weight || 400} ${px}px ${latin ? latin + ', ' : ''}${font.css}, ${FALLBACK}`;
   }
 
   function linearGradient(ctx, angle, x, y, w, h, c1, c2) {
@@ -80,6 +82,7 @@
    *   sizeFactor – multiplies the font size (used for fixed social sizes)
    *   opaque     – force a white background when the style is transparent (JPG)
    *   colorFor   – optional (word, index) => colour, for per-word / multi-colour text
+   *   latin      – optional CSS font family used for English letters and numbers
    * @returns {{width:number,height:number,fontPx:number}}
    */
   function render(canvas, o) {
@@ -97,7 +100,7 @@
     for (let iter = 0; iter < 8; iter++) {
       k = px / style.size;
       ext = effectExtent(style) * k;
-      ctx.font = fontString(font, style.weight, px);
+      ctx.font = fontString(font, style.weight, px, o.latin);
       setSpacing(ctx, style.letterSpacing * k);
 
       availW = o.width ? o.width - 2 * (padding + ext) : (o.maxWidth || 1000) * scale;
@@ -127,7 +130,7 @@
     canvas.height = H;
 
     // canvas resize resets context state
-    ctx.font = fontString(font, style.weight, px);
+    ctx.font = fontString(font, style.weight, px, o.latin);
     setSpacing(ctx, style.letterSpacing * k);
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
