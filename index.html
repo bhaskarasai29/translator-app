@@ -139,11 +139,11 @@
         <h2 class="card-title">Your text</h2>
         <div class="lang-bar">
           <label class="lang-select"><span class="sr-only">From</span>
-            <select id="fromLang" aria-label="From language"><option value="en">English</option></select>
+            <select id="fromLang" aria-label="From language"><option value="en">English</option><option value="te">Telugu</option></select>
           </label>
           <button class="swap-btn" id="btnSwap" aria-label="Swap languages" title="Swap"><svg><use href="#i-swap"/></svg></button>
           <label class="lang-select"><span class="sr-only">To</span>
-            <select id="toLang" aria-label="To language"><option value="te-type">Telugu</option></select>
+            <select id="toLang" aria-label="To language"><option value="en">English</option><option value="te">Telugu</option></select>
           </label>
         </div>
         <div class="panes">
@@ -192,14 +192,16 @@
       <!-- ============ GALLERY ============ -->
       <section class="gallery" aria-label="Font previews">
         <div class="font-pickers">
-          <label class="picker-card">
-            <span class="picker-title"><span lang="te">తెలుగు</span> Telugu fonts</span>
+          <div class="picker-card" data-script="te">
+            <label class="picker-title" for="teluguFontSel"><span lang="te">తెలుగు</span> Telugu fonts</label>
             <select id="teluguFontSel" aria-label="Telugu fonts"></select>
-          </label>
-          <label class="picker-card">
-            <span class="picker-title">English fonts</span>
+            <span class="picker-lock" hidden>Paused while you work in English. Click to switch to Telugu</span>
+          </div>
+          <div class="picker-card" data-script="en">
+            <label class="picker-title" for="englishFontSel">English fonts</label>
             <select id="englishFontSel" aria-label="English fonts"></select>
-          </label>
+            <span class="picker-lock" hidden>Paused while you work in Telugu. Click to switch to English</span>
+          </div>
         </div>
         <div class="gallery-bar">
           <label class="search">
@@ -216,6 +218,7 @@
           </div>
         </div>
         <div class="grid" id="grid"></div>
+        <button class="btn more-btn" id="btnMore" hidden>Show more fonts</button>
         <p class="empty" id="emptyState" hidden>No fonts match. Try another search or category.</p>
       </section>
 
@@ -287,6 +290,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/fonts.js"></script>
+  <script src="js/english-fonts.js"></script>
   <script src="js/dictionary.js"></script>
   <script src="js/transliterate.js"></script>
   <script src="js/render.js"></script>

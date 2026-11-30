@@ -87,7 +87,7 @@
    */
   function render(canvas, o) {
     const { font, style } = o;
-    const text = o.text && o.text.trim() ? o.text : 'నమస్కారం';
+    const text = o.text && o.text.trim() ? o.text : (o.placeholder || 'నమస్కారం');
     const scale = o.scale || 1;
     const ctx = canvas.getContext('2d');
 

@@ -3,7 +3,22 @@
 (function () {
   'use strict';
 
-  const FONTS = window.TELUGU_FONTS;
+  const FONTS = window.TELUGU_FONTS;                       // Telugu fonts
+  FONTS.forEach((f) => { f.script = 'te'; });
+  const EN_CATS = ['Sans', 'Serif', 'Display', 'Handwriting', 'Mono'];
+  const EN_FONTS = (window.ENGLISH_FONT_ROWS || []).map(([name, ci, w, path, featured], i) => ({   // English fonts
+    id: 'en-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    name, cat: EN_CATS[ci], w, featured: !!featured, order: i, script: 'en',
+    note: EN_CATS[ci] === 'Mono' ? 'Monospace' : EN_CATS[ci],
+    css: `"${name}"`,
+    url: 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') +
+         (w.length > 1 || w[0] !== 400 ? ':wght@' + w.join(';') : '') + '&display=swap',
+    ttf: 'https://raw.githubusercontent.com/google/fonts/main/' + encodeURI(path).replace(/,/g, '%2C'),
+    page: 'https://fonts.google.com/specimen/' + name.replace(/ /g, '+'),
+    fileName: name.replace(/\s+/g, '') + '.ttf',
+  }));
+  const FONT_BY_ID = new Map([...FONTS, ...EN_FONTS].map((f) => [f.id, f]));
+  const PAGE_SIZE = 36;
   const PRESETS = window.STYLE_PRESETS;
   const TL = window.Transliterator;
   const { transliterate } = TL;
@@ -25,29 +40,21 @@
   // Bump when DEFAULT_STYLE changes so everyone gets the new default once.
   const STYLE_VERSION = 3;
 
-  // Languages for the From / To dropdowns (codes understood by the MyMemory translation service)
-  const LANG_GROUPS = [
-    ['Popular', [['en', 'English'], ['te', 'Telugu'], ['hi', 'Hindi']]],
-    ['Indian languages', [['ta', 'Tamil'], ['kn', 'Kannada'], ['ml', 'Malayalam'], ['mr', 'Marathi'], ['bn', 'Bengali'],
-      ['gu', 'Gujarati'], ['pa', 'Punjabi'], ['or', 'Odia'], ['ur', 'Urdu'], ['ne', 'Nepali'], ['si', 'Sinhala']]],
-    ['World languages', [['ar', 'Arabic'], ['zh-CN', 'Chinese (Simplified)'], ['fr', 'French'], ['de', 'German'],
-      ['id', 'Indonesian'], ['it', 'Italian'], ['ja', 'Japanese'], ['ko', 'Korean'], ['ms', 'Malay'], ['pt', 'Portuguese'],
-      ['ru', 'Russian'], ['es', 'Spanish'], ['th', 'Thai'], ['tr', 'Turkish'], ['vi', 'Vietnamese']]],
-  ];
-  const LANG_NAME = Object.fromEntries(LANG_GROUPS.flatMap(([, l]) => l));
-  const langName = (c) => (c === 'te-type' ? 'Telugu' : LANG_NAME[c] || c);
+  // "Your text" dropdowns: English and Telugu on both sides
+  const LANGS = [['en', 'English'], ['te', 'Telugu']];
+  const langName = (c) => (c === 'te' ? 'Telugu' : 'English');
 
   const PHONETIC_HINT = 'Type Telugu words in English letters and they turn into Telugu as you type. Words are matched against a Telugu dictionary (appudu → అప్పుడు). Tap any word on the right to pick another spelling. For exact sounds use capitals: A=ఆ, E=ఏ, O=ఓ, T=ట, D=డ, N=ణ, L=ళ, Sh=ష, M=ం.';
 
   const S = {
-    mode: 'phonetic',                       // phonetic | translate | telugu (same language: text used as typed)
-    lang: { from: 'en', to: 'te-type' },     // te-type = Telugu by sound, as you type
-    inputs: { telugu: 'నమస్కారం', phonetic: 'namaskaaram', translate: '' },
+    mode: 'phonetic',                       // phonetic (en→te by sound) | telugu (te→te) | english (en→en) | translate (te→en)
+    lang: { from: 'en', to: 'te' },
+    inputs: { telugu: 'నమస్కారం', phonetic: 'namaskaaram', translate: '', english: 'Hello' },
     text: 'నమస్కారం',
     style: clone(DEFAULT_STYLE),
     favs: [],
     cat: 'All',             // Telugu fonts dropdown: All | Display | Script | Sans | Serif | Favourites | font:<id>
-    latin: '',              // English fonts dropdown: '' = each Telugu font's own English letters
+    enCat: 'All',           // English fonts dropdown: All | Sans | Serif | Display | Handwriting | Mono | Favourites | font:<id>
     q: '',
     sort: 'default',
     theme: null,
@@ -81,12 +88,15 @@
           if (style.preset === 'classic') style.preset = 'grey';
         }
         Object.assign(S, saved, { style });
-        S.inputs = Object.assign({ telugu: '', phonetic: '', translate: '' }, saved.inputs || {});
+        S.inputs = Object.assign({ telugu: '', phonetic: '', translate: '', english: '' }, saved.inputs || {});
         S.colors = Object.assign({ mode: 'word', words: {}, palette: 'rainbow', offset: 0, effect: 'none' }, saved.colors || {});
         if (S.colors.mode !== 'multi') S.colors.mode = 'word';   // "One colour" was removed
         S.choices = Object.assign({}, saved.choices || {});
-        if (!saved.lang) S.lang = saved.mode === 'telugu' ? { from: 'te', to: 'te' }
-          : saved.mode === 'translate' ? { from: 'en', to: 'te' } : { from: 'en', to: 'te-type' };
+        // only English / Telugu now: map anything older onto them
+        const ok = (c) => (c === 'te-type' ? 'te' : c === 'en' || c === 'te' ? c : null);
+        const lf = saved.lang && ok(saved.lang.from), lt = saved.lang && ok(saved.lang.to);
+        S.lang = lf && lt ? { from: lf, to: lt } : saved.mode === 'telugu' ? { from: 'te', to: 'te' } : { from: 'en', to: 'te' };
+        S.mode = modeFor(S.lang.from, S.lang.to);
       }
     } catch (e) { /* storage unavailable */ }
 
@@ -95,10 +105,13 @@
     if (m) {
       try {
         const d = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
-        if (d.t) { S.text = d.t; S.mode = 'telugu'; S.inputs.telugu = d.t; }
+        if (d.t) {
+          const en = !/[\u0C00-\u0C7F]/.test(d.t);
+          S.text = d.t; S.lang = en ? { from: 'en', to: 'en' } : { from: 'te', to: 'te' };
+          S.mode = en ? 'english' : 'telugu'; S.inputs[S.mode] = d.t;
+        }
         if (d.s) S.style = deepMerge(clone(DEFAULT_STYLE), d.s);
         if (d.f) S.openFont = d.f;
-        if (typeof d.l === 'string') S.latin = d.l;
         if (d.c) S.colors = Object.assign(S.colors, d.c, { words: Object.assign({}, S.colors.words, d.c.words || {}) });
         history.replaceState(null, '', location.pathname + location.search);
       } catch (e) { /* bad link */ }
@@ -114,8 +127,8 @@
   function writeSave() {
     {
       try {
-        const { mode, lang, inputs, text, style, favs, cat, latin, sort, theme, exp, colors, choices } = S;
-        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, lang, inputs, text, style, favs, cat, latin, sort, theme, exp, colors, choices, styleVersion: STYLE_VERSION }));
+        const { mode, lang, inputs, text, style, favs, cat, enCat, sort, theme, exp, colors, choices } = S;
+        localStorage.setItem(STORE_KEY, JSON.stringify({ mode, lang, inputs, text, style, favs, cat, enCat, sort, theme, exp, colors, choices, styleVersion: STYLE_VERSION }));
       } catch (e) { /* ignore */ }
     }
   }
@@ -169,11 +182,12 @@
   async function ensureFont(font, text) {
     const ok = await ensureFontCSS(font);
     const spec = `${S.style.weight} 40px ${font.css}`;
+    const sample = font.script === 'en' ? 'Aa' : 'అ';
     if (ok) {
-      try { await document.fonts.load(spec, text || 'అ'); } catch (e) { /* ignore */ }
+      try { await document.fonts.load(spec, text || sample); } catch (e) { /* ignore */ }
     }
     let loaded = false;
-    try { loaded = ok && document.fonts.check(spec, 'అ'); } catch (e) { loaded = ok; }
+    try { loaded = ok && document.fonts.check(spec, sample); } catch (e) { loaded = ok; }
     if (!loaded) fontFailed.add(font.id); else fontFailed.delete(font.id);
     return loaded;
   }
@@ -192,69 +206,59 @@
   const input = $('#input');
 
   /* ---- language bar ---- */
-  function fillSelect(sel, extraTop, value) {
-    sel.innerHTML = '';
-    LANG_GROUPS.forEach(([label, list], gi) => {
-      const g = document.createElement('optgroup');
-      g.label = label;
-      if (gi === 0) extraTop.forEach(([c, n]) => g.appendChild(new Option(n, c)));
-      list.forEach(([c, n]) => { if (!extraTop.some(([x]) => x === c)) g.appendChild(new Option(n, c)); });
-      sel.appendChild(g);
-    });
-    sel.value = value;
-  }
+  const workScript = () => (S.lang.to === 'en' ? 'en' : 'te');      // which fonts the gallery shows
 
   function modeFor(from, to) {
-    if (from === 'en' && to === 'te-type') return 'phonetic';
-    if (from === to) return 'telugu';
-    return 'translate';
+    if (from === 'en' && to === 'te') return 'phonetic';
+    if (from === 'te' && to === 'te') return 'telugu';
+    if (from === 'en' && to === 'en') return 'english';
+    return 'translate';                                              // te → en
   }
 
   function setLang(from, to) {
-    if (to === 'te-type' && from !== 'en') to = 'te';
+    const prevScript = workScript();
     const mode = modeFor(from, to);
     // carry the Telugu result into the editor when switching to typing Telugu directly
-    if (mode === 'telugu' && from === 'te' && S.mode !== 'telugu' && S.text) S.inputs.telugu = S.text;
+    if (mode === 'telugu' && S.mode !== 'telugu' && S.text && /[\u0C00-\u0C7F]/.test(S.text)) S.inputs.telugu = S.text;
     S.lang = { from, to };
     S.mode = mode;
 
-    fillSelect($('#fromLang'), [], from);
-    fillSelect($('#toLang'), from === 'en' ? [['te-type', 'Telugu'], ['te', 'Telugu (meaning)']] : [], to);
+    for (const [id, val] of [['#fromLang', from], ['#toLang', to]]) {
+      const sel = $(id);
+      if (!sel.options.length || sel.options.length !== LANGS.length) {
+        sel.innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+      }
+      sel.value = val;
+    }
 
     input.value = S.inputs[mode] || '';
-    input.lang = from === 'te-type' ? 'te' : from;
-    $('#convertedText').lang = to === 'te-type' ? 'te' : to;
+    input.lang = from;
+    $('#convertedText').lang = to;
     input.placeholder = mode === 'phonetic' ? 'Type here, e.g. kona seema andaalu'
-      : from === 'te' ? 'ఇక్కడ తెలుగులో టైప్ చేయండి…' : `Enter text in ${langName(from)}`;
-    $('#inputHint').textContent = mode === 'phonetic' ? PHONETIC_HINT
-      : mode === 'telugu' ? (from === 'te' ? 'Type or paste Telugu text directly. Use ⇄ to translate it.' : 'Same language on both sides: your text is used as typed.')
-      : `Translates the meaning from ${langName(from)} to ${langName(to)} (needs an internet connection).` +
-        (to === 'te' ? '' : ' The font previews are Telugu fonts, so other scripts show in your device’s font.');
+      : from === 'te' ? 'ఇక్కడ తెలుగులో టైప్ చేయండి…' : 'Type English text here';
+    $('#inputHint').textContent = {
+      phonetic: PHONETIC_HINT,
+      telugu: 'Type or paste Telugu text. The gallery below shows Telugu fonts only.',
+      english: 'Type English text. The gallery below shows English fonts only, and Telugu fonts are paused until you set the right side back to Telugu.',
+      translate: 'Translates the meaning of your Telugu text into English (needs an internet connection). The gallery shows English fonts.',
+    }[mode];
     $('#convertedStatus').textContent = '';
-    if (S.inputs[mode]) onInput(true);
+    if (S.inputs[mode]) onInput(true); else setText('');
     updateConverted();
+    if (prevScript !== workScript()) onScriptChange();
     save();
   }
 
-  // Kept for internal callers: phonetic → English→Telugu, telugu → Telugu→Telugu, translate → current pair
   function setMode(mode) {
-    if (mode === 'phonetic') setLang('en', 'te-type');
-    else if (mode === 'telugu') setLang('te', 'te');
-    else setLang(S.lang.from === S.lang.to ? 'en' : S.lang.from, S.lang.to === 'te-type' ? 'te' : S.lang.to);
+    const pairs = { phonetic: ['en', 'te'], telugu: ['te', 'te'], english: ['en', 'en'], translate: ['te', 'en'] };
+    setLang(...(pairs[mode] || pairs.phonetic));
   }
 
   function swapLanguages() {
-    const { from, to } = S.lang;
-    if (S.mode === 'phonetic') {                 // English sounds → Telugu  ⇒  Telugu → English (meaning)
-      S.inputs.translate = S.text;
-      setLang('te', 'en');
-    } else if (S.mode === 'telugu') {
-      if (from === 'te') setLang('en', 'te-type');
-      else setLang(from, 'te');
-    } else {                                     // like Google Translate: swap sides, result becomes the input
-      if (S.text) S.inputs.translate = S.text;
-      setLang(to, from);
-    }
+    if (S.mode === 'phonetic') { S.inputs.translate = S.text; setLang('te', 'en'); }   // Telugu result → English meaning
+    else if (S.mode === 'translate') setLang('en', 'te');
+    else if (S.mode === 'telugu') setLang('en', 'en');
+    else setLang('te', 'te');
     input.focus();
   }
 
@@ -262,7 +266,7 @@
   function onInput(immediate) {
     const v = input.value;
     S.inputs[S.mode] = v;
-    if (S.mode === 'telugu') setText(v);
+    if (S.mode === 'telugu' || S.mode === 'english') setText(v);
     else if (S.mode === 'phonetic') setText(transliterate(v, { choices: S.choices }));
     else {
       clearTimeout(tTimer);
@@ -280,7 +284,7 @@
     let src = q.trim();
     if (src.length > 480) { src = src.slice(0, 480); toast('Only the first 480 characters are translated'); }
     try {
-      const pair = `${S.lang.from}|${S.lang.to === 'te-type' ? 'te' : S.lang.to}`;
+      const pair = `${S.lang.from}|${S.lang.to}`;
       const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pair) + '&q=' + encodeURIComponent(src);
       const res = await fetch(url);
       const j = await res.json();
@@ -325,7 +329,7 @@
       out.textContent = S.text || '';
     }
     // small line under the result: what you typed (hidden when typing Telugu directly)
-    $('#outSource').textContent = S.mode === 'telugu' ? '' : (S.inputs[S.mode] || '');
+    $('#outSource').textContent = S.mode === 'telugu' || S.mode === 'english' ? '' : (S.inputs[S.mode] || '');
   }
 
   /* ---- "pick another spelling" menu ---- */
@@ -653,149 +657,159 @@
   const dirty = new Set();
   let raf = 0;
 
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const id = e.target.dataset.id;
+      if (e.isIntersecting && e.target.isConnected) { visible.add(id); dirty.add(id); }
+      else visible.delete(id);
+    }
+    schedule();
+  }, { rootMargin: '300px 0px' });
+  let pageLimit = PAGE_SIZE;
+
+  function createCard(font) {
+    const el = document.createElement('article');
+    el.className = 'font-card loading';
+    el.dataset.id = font.id;
+    el.innerHTML = `
+      <button class="fc-stage" aria-label="Open ${font.name} in studio"><canvas role="img" aria-label="Preview in ${font.name}"></canvas><span class="fc-open"><svg><use href="#i-expand"/></svg></span></button>
+      <div class="fc-downloads">
+        <button class="dl-btn act-png" title="Download PNG image with background">PNG</button>
+        <button class="dl-btn act-transparent" title="Download PNG image with transparent background">Transparent</button>
+        <a class="dl-btn act-font" href="${font.ttf}" target="_blank" rel="noopener" title="Download the ${font.name} font file (.ttf)">Font</a>
+      </div>
+      <footer>
+        <div class="fc-meta"><h3>${font.name}</h3><span class="tag tag-${font.cat.toLowerCase()}">${font.cat}</span><span class="fc-warn" hidden title="Font didn't load, so this preview uses a fallback font">offline</span></div>
+        <div class="fc-actions">
+          <button class="icon-btn sm fav" title="Favourite" aria-label="Favourite ${font.name}"><svg><use href="#i-heart"/></svg></button>
+          <button class="icon-btn sm act-copy" title="Copy image" aria-label="Copy image"><svg><use href="#i-image"/></svg></button>
+        </div>
+      </footer>`;
+    const canvas = $('canvas', el);
+    $('.fc-stage', el).onclick = () => openStudio(font.id);
+    $('.fav', el).onclick = () => toggleFav(font.id);
+    $('.act-png', el).onclick = () => quickExport(font, 'png');
+    $('.act-transparent', el).onclick = () => quickExport(font, 'transparent');
+    $('.act-font', el).onclick = (e) => downloadFont(font, e);
+    $('.act-copy', el).onclick = () => quickExport(font, 'copy');
+    $('.fav', el).classList.toggle('on', S.favs.includes(font.id));
+    const card = { el, canvas, font };
+    cards.set(font.id, card);
+    return card;
+  }
+
   function buildGallery() {
     buildFontPickers();
-
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        const id = e.target.dataset.id;
-        if (e.isIntersecting) { visible.add(id); dirty.add(id); }
-        else visible.delete(id);
-      }
-      schedule();
-    }, { rootMargin: '300px 0px' });
-
-    for (const font of FONTS) {
-      const el = document.createElement('article');
-      el.className = 'font-card loading';
-      el.dataset.id = font.id;
-      el.innerHTML = `
-        <button class="fc-stage" aria-label="Open ${font.name} in studio"><canvas role="img" aria-label="Preview in ${font.name}"></canvas><span class="fc-open"><svg><use href="#i-expand"/></svg></span></button>
-        <div class="fc-downloads">
-          <button class="dl-btn act-png" title="Download PNG image with background">PNG</button>
-          <button class="dl-btn act-transparent" title="Download PNG image with transparent background">Transparent</button>
-          <a class="dl-btn act-font" href="${font.ttf}" target="_blank" rel="noopener" title="Download the ${font.name} font file (.ttf)">Font</a>
-        </div>
-        <footer>
-          <div class="fc-meta"><h3>${font.name}</h3><span class="tag tag-${font.cat.toLowerCase()}">${font.cat}</span><span class="tag tag-en fc-en" hidden></span><span class="fc-warn" hidden title="Font didn't load, so this preview uses your system Telugu font">offline</span></div>
-          <div class="fc-actions">
-            <button class="icon-btn sm fav" title="Favourite" aria-label="Favourite ${font.name}"><svg><use href="#i-heart"/></svg></button>
-            <button class="icon-btn sm act-copy" title="Copy image" aria-label="Copy image"><svg><use href="#i-image"/></svg></button>
-          </div>
-        </footer>`;
-      const canvas = $('canvas', el);
-      $('.fc-stage', el).onclick = () => openStudio(font.id);
-      $('.fav', el).onclick = () => toggleFav(font.id);
-      $('.act-png', el).onclick = () => quickExport(font, 'png');
-      $('.act-transparent', el).onclick = () => quickExport(font, 'transparent');
-      $('.act-font', el).onclick = (e) => downloadFont(font, e);
-      $('.act-copy', el).onclick = () => quickExport(font, 'copy');
-      cards.set(font.id, { el, canvas, font });
-      grid.appendChild(el);
-      io.observe(el);
-    }
-
+    $('#btnMore').onclick = () => { pageLimit += PAGE_SIZE; applyFilter(true); };
     new ResizeObserver(() => invalidateAll()).observe(grid);
     applyFilter();
-    syncFavs();
   }
 
-  /* ---- Telugu fonts / English fonts dropdowns ---- */
-  const CATS = ['Display', 'Script', 'Sans', 'Serif'];
+  /* ---- Telugu fonts / English fonts pickers: only the one you're working in is active ---- */
+  const TE_CATS = ['Display', 'Script', 'Sans', 'Serif'];
+  const activeFonts = () => (workScript() === 'en' ? EN_FONTS : FONTS);
+  const activeCat = () => (workScript() === 'en' ? S.enCat : S.cat);
+  const setActiveCat = (v) => { if (workScript() === 'en') S.enCat = v; else S.cat = v; };
 
-  function renderTeluguSelect() {
-    const sel = $('#teluguFontSel');
-    const count = (c) => FONTS.filter((f) => f.cat === c).length;
-    const groups = `<optgroup label="Collections">
-        <option value="All">All Telugu fonts (${FONTS.length})</option>
-        ${CATS.map((c) => `<option value="${c}">${c} fonts (${count(c)})</option>`).join('')}
-        <option value="Favourites">♥ My favourites (${S.favs.length})</option>
+  function pickerOptions(list, cats, allLabel) {
+    const favCount = list.filter((f) => S.favs.includes(f.id)).length;
+    const count = (c) => list.filter((f) => f.cat === c).length;
+    return `<optgroup label="Collections">
+        <option value="All">${allLabel} (${list.length.toLocaleString('en-IN')})</option>
+        ${cats.map((c) => `<option value="${c}">${c === 'Mono' ? 'Monospace' : c} fonts (${count(c).toLocaleString('en-IN')})</option>`).join('')}
+        <option value="Favourites">♥ My favourites (${favCount})</option>
       </optgroup>
-      <optgroup label="Single font">
-        ${FONTS.map((f) => `<option value="font:${f.id}">${f.name}</option>`).join('')}
-      </optgroup>`;
-    sel.innerHTML = groups;
-    sel.value = S.cat;
-    if (sel.value !== S.cat) { S.cat = 'All'; sel.value = 'All'; }
-    sel.closest('.picker-card').classList.toggle('active', S.cat !== 'All');
+      <optgroup label="Single font">${list.map((f) => `<option value="font:${f.id}">${f.name}</option>`).join('')}</optgroup>`;
   }
 
-  function renderEnglishSelect() {
-    const sel = $('#englishFontSel');
-    sel.innerHTML = '<option value="">Choose English style…</option>' + (window.ENGLISH_FONTS || []).map(([g, list]) =>
-      `<optgroup label="${g}">${list.map((f) => `<option value="${f.name}">${f.name}</option>`).join('')}</optgroup>`).join('');
-    sel.value = S.latin;
-    if (sel.value !== S.latin) { S.latin = ''; sel.value = ''; }
-    sel.closest('.picker-card').classList.toggle('active', !!S.latin);
+  function renderPickers() {
+    const te = $('#teluguFontSel'), en = $('#englishFontSel');
+    te.innerHTML = pickerOptions(FONTS, TE_CATS, 'All Telugu fonts');
+    en.innerHTML = pickerOptions(EN_FONTS, EN_CATS, 'All English fonts');
+    te.value = S.cat; if (te.value !== S.cat) { S.cat = 'All'; te.value = 'All'; }
+    en.value = S.enCat; if (en.value !== S.enCat) { S.enCat = 'All'; en.value = 'All'; }
+    syncPickers();
   }
 
-  const englishFont = () => S.latin && (window.ENGLISH_FONTS || []).flatMap(([, l]) => l).find((f) => f.name === S.latin);
-  const latinCss = () => { const f = englishFont(); return f ? f.css : ''; };
-
-  const latinLoads = new Map();
-  function ensureLatin() {
-    const f = englishFont();
-    if (!f) return Promise.resolve(true);
-    if (!latinLoads.has(f.name)) {
-      latinLoads.set(f.name, new Promise((resolve) => {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet'; link.href = f.url;
-        link.onload = () => document.fonts.load(`400 40px ${f.css}`, 'AaBbGg 0123').then(() => resolve(true), () => resolve(false));
-        link.onerror = () => resolve(false);
-        document.head.appendChild(link);
-        setTimeout(() => resolve(false), 12000);
-      }));
+  // The picker you're not working in is dimmed and switched off until you click it.
+  function syncPickers() {
+    const scr = workScript();
+    for (const [sel, which] of [['#teluguFontSel', 'te'], ['#englishFontSel', 'en']]) {
+      const card = $(sel).closest('.picker-card');
+      const on = scr === which;
+      card.classList.toggle('inactive', !on);
+      card.classList.toggle('active', on);
+      $(sel).disabled = !on;
+      $('.picker-lock', card).hidden = on;
     }
-    return latinLoads.get(f.name);
+    $('#search').placeholder = `Search ${scr === 'en' ? 'English' : 'Telugu'} fonts  ( / )`;
   }
 
   function buildFontPickers() {
-    renderTeluguSelect();
-    renderEnglishSelect();
-    $('#teluguFontSel').addEventListener('change', (e) => {
-      S.cat = e.target.value;
-      e.target.closest('.picker-card').classList.toggle('active', S.cat !== 'All');
-      applyFilter(); save();
-    });
-    $('#englishFontSel').addEventListener('change', async (e) => {
-      S.latin = e.target.value;
-      e.target.closest('.picker-card').classList.toggle('active', !!S.latin);
-      save();
-      await ensureLatin();
-      invalidateAll();
-      if (studio.open) scheduleStudio();
-      if (S.latin) toast(`English letters and numbers now use ${S.latin}`);
-    });
-    ensureLatin().then(invalidateAll);
+    renderPickers();
+    for (const sel of ['#teluguFontSel', '#englishFontSel']) {
+      $(sel).addEventListener('change', (e) => { setActiveCat(e.target.value); pageLimit = PAGE_SIZE; applyFilter(); save(); });
+    }
+    // clicking the switched-off picker switches what you're working on
+    $$('.picker-card').forEach((card) => card.addEventListener('click', () => {
+      if (!card.classList.contains('inactive')) return;
+      const want = card.dataset.script;
+      if (want === 'en') setLang(S.lang.from, 'en'); else setLang(S.lang.from, 'te');
+      toast(want === 'en' ? 'Now working in English: English fonts only' : 'Now working in Telugu: Telugu fonts only');
+    }));
   }
 
-  function applyFilter() {
+  // Called when the right-hand language switches between Telugu and English.
+  function onScriptChange() {
+    pageLimit = PAGE_SIZE;
+    $('#search').value = S.q = '';
+    syncPickers();
+    applyFilter();
+    if (studio.open) studio.close();
+  }
+
+  function applyFilter(keepScroll) {
     const q = S.q.trim().toLowerCase();
-    let list = FONTS.filter((f) => {
-      if (S.cat.startsWith('font:')) return f.id === S.cat.slice(5);
-      if (S.cat === 'Favourites' && !S.favs.includes(f.id)) return false;
-      if (S.cat !== 'All' && S.cat !== 'Favourites' && f.cat !== S.cat) return false;
-      if (q && !(f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q) || f.note.toLowerCase().includes(q))) return false;
+    const cat = activeCat();
+    let list = activeFonts().filter((f) => {
+      if (q) return f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q);   // search looks through all fonts
+      if (cat.startsWith('font:')) return f.id === cat.slice(5);
+      if (cat === 'Favourites' && !S.favs.includes(f.id)) return false;
+      if (cat !== 'All' && cat !== 'Favourites' && f.cat !== cat) return false;
+      if (q && !(f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q) || (f.note || '').toLowerCase().includes(q))) return false;
       return true;
     });
     if (S.sort === 'az') list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (S.sort === 'fav') list = [...list].sort((a, b) => (S.favs.includes(b.id) - S.favs.includes(a.id)) || a.order - b.order);
-    const shown = new Set(list.map((f) => f.id));
-    for (const [id, c] of cards) c.el.hidden = !shown.has(id);
-    list.forEach((f) => grid.appendChild(cards.get(f.id).el));
-    $('#fontCount').textContent = `${list.length} font${list.length === 1 ? '' : 's'}`;
+    const shownList = list.slice(0, pageLimit);
+    const shown = new Set(shownList.map((f) => f.id));
+    for (const el of [...grid.children]) {
+      if (!shown.has(el.dataset.id)) { io.unobserve(el); visible.delete(el.dataset.id); el.remove(); }
+    }
+    for (const f of shownList) {
+      const card = cards.get(f.id) || createCard(f);
+      grid.appendChild(card.el);
+      io.observe(card.el);
+    }
+    const n = list.length.toLocaleString('en-IN');
+    $('#fontCount').textContent = `${n} ${workScript() === 'en' ? 'English' : 'Telugu'} font${list.length === 1 ? '' : 's'}`;
     $('#emptyState').hidden = list.length > 0;
-    if ($('#teluguFontSel').value !== S.cat) $('#teluguFontSel').value = S.cat;
+    const more = $('#btnMore');
+    more.hidden = list.length <= pageLimit;
+    more.textContent = `Show more fonts (showing ${shownList.length.toLocaleString('en-IN')} of ${n})`;
+    const sel = workScript() === 'en' ? $('#englishFontSel') : $('#teluguFontSel');
+    if (sel.value !== cat) sel.value = cat;
     $('#sort').value = S.sort;
-    invalidateAll();
+    if (!keepScroll) invalidateAll(); else schedule();
   }
 
   function toggleFav(id) {
     const i = S.favs.indexOf(id);
     if (i >= 0) S.favs.splice(i, 1); else S.favs.push(id);
     syncFavs();
-    renderTeluguSelect();
-    if (S.cat === 'Favourites' || S.sort === 'fav') applyFilter();
+    const keepTe = S.cat, keepEn = S.enCat;
+    renderPickers(); S.cat = keepTe; S.enCat = keepEn;
+    if (activeCat() === 'Favourites' || S.sort === 'fav') applyFilter();
     toast(i >= 0 ? 'Removed from favourites' : 'Added to favourites');
     save();
   }
@@ -827,13 +841,13 @@
   async function drawCard(card) {
     const seq = (drawSeq.get(card.font.id) || 0) + 1;
     drawSeq.set(card.font.id, seq);
-    const [loaded] = await Promise.all([ensureFont(card.font, S.text), ensureLatin()]);
+    const loaded = await ensureFont(card.font, S.text);
     if (drawSeq.get(card.font.id) !== seq) return;   // newer draw queued
     const stage = $('.fc-stage', card.el);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cssW = stage.clientWidth || 300;
     const pad = Math.max(16, Math.min(S.style.padding, 36));
-    const opts = { text: S.text, font: card.font, style: S.style, scale: dpr, width: Math.round(cssW * dpr), padding: pad, colorFor: colorFn(), latin: latinCss() };
+    const opts = { text: S.text, font: card.font, style: S.style, scale: dpr, width: Math.round(cssW * dpr), padding: pad, colorFor: colorFn(), placeholder: placeholderText() };
     const r = render(card.canvas, opts);
     const minH = Math.round(150 * dpr);
     if (r.height < minH) render(card.canvas, Object.assign(opts, { height: minH }));  // fill the preview box
@@ -841,16 +855,15 @@
     card.el.classList.remove('loading');
     card.el.classList.toggle('transparent', S.style.bg.type === 'none');
     $('.fc-warn', card.el).hidden = loaded;
-    const en = $('.fc-en', card.el);
-    en.hidden = !S.latin;
-    if (S.latin) { en.textContent = '+ ' + S.latin; en.title = 'English letters and numbers use ' + S.latin; }
   }
+
+  const placeholderText = () => (workScript() === 'en' ? 'Hello' : 'నమస్కారం');
 
   /* ---------------------------------------------------------------- export */
   function exportOptions(font, over = {}) {
     const fmt = over.format || S.exp.format;
     const style = over.transparent ? Object.assign(clone(S.style), { bg: Object.assign(clone(S.style.bg), { type: 'none' }) }) : S.style;
-    const o = { text: S.text, font, style, opaque: fmt === 'jpeg', colorFor: colorFn(), latin: latinCss() };
+    const o = { text: S.text, font, style, opaque: fmt === 'jpeg', colorFor: colorFn(), placeholder: placeholderText() };
     if (S.exp.canvas === 'auto') {
       o.scale = S.exp.scale;
       o.maxWidth = 1100;
@@ -869,7 +882,7 @@
   }
 
   async function makeImage(font, forceType, transparent) {
-    await Promise.all([ensureFont(font, S.text), ensureLatin()]);
+    await ensureFont(font, S.text);
     const c = document.createElement('canvas');
     render(c, exportOptions(font, { format: forceType, transparent }));
     const type = 'image/' + (forceType || S.exp.format);
@@ -957,17 +970,18 @@
   /* ---------------------------------------------------------------- studio */
   const studio = $('#studio');
   let stFontId = FONTS[0].id;
+  function fillStudioFonts() {
+    const sel = $('#stFont');
+    const list = activeFonts();
+    const cats = workScript() === 'en' ? EN_CATS : TE_CATS;
+    sel.innerHTML = cats.map((c) => `<optgroup label="${c === 'Mono' ? 'Monospace' : c}">${
+      list.filter((f) => f.cat === c).map((f) => `<option value="${f.id}">${f.name}</option>`).join('')}</optgroup>`).join('');
+  }
   let stRaf = 0;
-  const studioFont = () => FONTS.find((f) => f.id === stFontId) || FONTS[0];
+  const studioFont = () => FONT_BY_ID.get(stFontId) || activeFonts()[0];
 
   function buildStudio() {
     const sel = $('#stFont');
-    for (const cat of ['Display', 'Script', 'Sans', 'Serif']) {
-      const g = document.createElement('optgroup');
-      g.label = cat;
-      FONTS.filter((f) => f.cat === cat).forEach((f) => g.appendChild(new Option(f.name, f.id)));
-      sel.appendChild(g);
-    }
     sel.onchange = () => { stFontId = sel.value; refreshStudio(); };
     $('#stPrev').onclick = () => stepFont(-1);
     $('#stNext').onclick = () => stepFont(1);
@@ -980,7 +994,8 @@
     $('#stTransparent').onclick = () => quickExport(studioFont(), 'transparent');
     $('#stGetFont').onclick = (e) => downloadFont(studioFont(), e);
     $('#stText').addEventListener('input', (e) => {
-      if (S.mode !== 'telugu') setMode('telugu');
+      const want = workScript() === 'en' ? 'english' : 'telugu';
+      if (S.mode !== want) setMode(want);
       input.value = e.target.value;
       onInput(true);
     });
@@ -1002,7 +1017,9 @@
   }
 
   function stepFont(d) {
-    const order = [...$('#stFont').options].map((o) => o.value);
+    // step through the fonts in the gallery's current order (filters and sort applied)
+    const inGrid = [...grid.children].map((el) => el.dataset.id);
+    const order = inGrid.includes(stFontId) ? inGrid : [...$('#stFont').options].map((o) => o.value);
     const i = order.indexOf(stFontId);
     stFontId = order[(i + d + order.length) % order.length];
     refreshStudio();
@@ -1010,6 +1027,7 @@
 
   function openStudio(id) {
     stFontId = id;
+    fillStudioFonts();
     closePanel();
     $('#studioPanelSlot').appendChild(panel);
     panel.classList.add('in-studio');
@@ -1034,7 +1052,7 @@
     stRaf = requestAnimationFrame(async () => {
       stRaf = 0;
       const f = studioFont();
-      const [loaded] = await Promise.all([ensureFont(f, S.text), ensureLatin()]);
+      const loaded = await ensureFont(f, S.text);
       const c = $('#stCanvas');
       const r = render(c, exportOptions(f));
       $('#stDims').textContent = `${r.width} × ${r.height} px${loaded ? '' : ' · font offline, using system font'}`;
@@ -1056,7 +1074,7 @@
   function shareLink() {
     const used = {};
     for (const w of uniqueWords()) if (S.colors.words[w]) used[w] = S.colors.words[w];
-    const data = { t: S.text, s: S.style, l: S.latin, c: { mode: S.colors.mode, palette: S.colors.palette, offset: S.colors.offset, words: used } };
+    const data = { t: S.text, s: S.style, c: { mode: S.colors.mode, palette: S.colors.palette, offset: S.colors.offset, words: used } };
     if (studio.open) data.f = stFontId;
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const url = location.origin + location.pathname + '#d=' + b64;
@@ -1081,12 +1099,7 @@
     buildStudio();
     buildColours();
 
-    $('#fromLang').addEventListener('change', (e) => {
-      const from = e.target.value;
-      let to = S.lang.to;
-      if (from === 'en' && to === 'te') to = 'te-type';      // English → Telugu defaults to typing by sound
-      setLang(from, to);
-    });
+    $('#fromLang').addEventListener('change', (e) => setLang(e.target.value, S.lang.to));
     $('#toLang').addEventListener('change', (e) => setLang(S.lang.from, e.target.value));
     $('#btnSwap').onclick = swapLanguages;
     $('#convertedText').addEventListener('click', (e) => {
@@ -1100,7 +1113,7 @@
     input.addEventListener('input', () => onInput(false));
     $('#btnClear').onclick = () => { input.value = ''; onInput(true); input.focus(); };
     $('#btnCopyText').onclick = () => copyText(S.text);
-    $('#search').addEventListener('input', (e) => { S.q = e.target.value; applyFilter(); });
+    $('#search').addEventListener('input', (e) => { S.q = e.target.value; pageLimit = PAGE_SIZE; applyFilter(); });
     $('#sort').addEventListener('change', (e) => { S.sort = e.target.value; applyFilter(); save(); });
     $('#btnReset').onclick = () => { S.style = clone(DEFAULT_STYLE); syncControls(); styleChanged(); toast('Style reset'); };
     $('#btnRandom').onclick = randomStyle;
@@ -1130,15 +1143,17 @@
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        quickExport(studio.open ? studioFont() : FONTS.find((f) => cards.get(f.id) && !cards.get(f.id).el.hidden) || FONTS[0], 'download');
+        const first = grid.firstElementChild && FONT_BY_ID.get(grid.firstElementChild.dataset.id);
+        quickExport(studio.open ? studioFont() : first || activeFonts()[0], 'download');
       }
     });
 
     setLang(S.lang.from, S.lang.to);
-    if (S.mode === 'telugu' && !input.value) { input.value = S.text; S.inputs.telugu = S.text; }
+    syncPickers();
+    applyFilter();
     loadLexicon();
 
-    if (S.openFont && FONTS.some((f) => f.id === S.openFont)) openStudio(S.openFont);
+    if (S.openFont && FONT_BY_ID.has(S.openFont)) openStudio(S.openFont);
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('sw.js').catch(() => {});

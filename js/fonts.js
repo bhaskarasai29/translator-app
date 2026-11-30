@@ -97,19 +97,3 @@ window.STYLE_PRESETS = [
   { id: 'fire',     name: 'Fire',         text: { type: 'gradient', c1: '#ffe259', c2: '#ff512f', angle: 270 }, bg: { type: 'solid', c1: '#160a05' }, shadow: { on: true, color: '#ff3d00', blur: 24, x: 0, y: 0 }, stroke: { on: false } },
   { id: 'ink',      name: 'Ink Outline',  text: { type: 'solid', c1: '#ffffff' }, bg: { type: 'solid', c1: '#ffffff' }, shadow: { on: false }, stroke: { on: true, color: '#1d3557', width: 3 } },
 ];
-
-/* English fonts (Google Fonts, SIL OFL) for English letters and numbers mixed into Telugu text. */
-window.ENGLISH_FONTS = [
-  ['Clean', [['Poppins', [400, 700]], ['Montserrat', [400, 700]], ['Inter', [400, 700]], ['Roboto', [400, 700]],
-             ['Open Sans', [400, 700]], ['Lato', [400, 700]], ['Nunito', [400, 700]], ['Raleway', [400, 700]]]],
-  ['Bold & tall', [['Oswald', [400, 700]], ['Bebas Neue', [400]], ['Anton', [400]], ['Archivo Black', [400]]]],
-  ['Elegant serif', [['Playfair Display', [400, 700]], ['Merriweather', [400, 700]], ['Lora', [400, 700]],
-             ['Roboto Slab', [400, 700]], ['Cinzel', [400, 700]], ['Abril Fatface', [400]]]],
-  ['Handwriting', [['Dancing Script', [400, 700]], ['Great Vibes', [400]], ['Pacifico', [400]], ['Lobster', [400]],
-             ['Caveat', [400, 700]], ['Satisfy', [400]], ['Kaushan Script', [400]], ['Sacramento', [400]]]],
-  ['Fun', [['Righteous', [400]], ['Bangers', [400]], ['Permanent Marker', [400]], ['Fredoka', [400, 700]],
-             ['Monoton', [400]], ['Press Start 2P', [400]]]],
-].map(([group, list]) => [group, list.map(([name, w]) => ({
-  name, w, css: `"${name}"`,
-  url: 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + (w.length > 1 ? ':wght@' + w.join(';') : '') + '&display=swap',
-}))]);

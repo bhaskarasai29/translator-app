@@ -10,12 +10,12 @@ No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
 
 | | |
 |---|---|
-| **Your text dashboard** | Google-Translate-style **From / To** dropdowns with 29 languages (English, Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali… plus world languages). **English → Telugu** types by sound as you type (`kona seema andaalu` → కోన సీమ అందాలు, offline). **English → Telugu (meaning)** and every other pair translate the meaning via MyMemory (needs internet). **Telugu → Telugu** lets you type or paste Telugu directly. ⇄ swaps the languages and moves the result into the input |
+| **Your text dashboard** | **English** and **Telugu** on both sides. English → Telugu types by sound (`kona seema andaalu` → కోన సీమ అందాలు, offline). Telugu → Telugu and English → English use your text as typed. Telugu → English translates the meaning (MyMemory, needs internet). ⇄ swaps |
 | **27 fonts** | Suguna (bundled in `fonts/`) plus every Telugu family on Google Fonts (Ramabhadra, Ponnala, Gidugu, Mandali, NTR, Sirivennela, Suranna, Tiro Telugu, Noto…). The Google fonts are under the SIL OFL, so they're free for personal & commercial use. Fonts load lazily as you scroll. |
 | **Colours per word** | Below the text box: **Colour per word** (pick a colour for each word, remembered every time you use that word) or **Multi-colour** (Rainbow, Festive, Tiranga, Ocean, Royal, Candy palettes + shuffle). Effects: shadow, glow, outline, 3D, sticker |
 | **Colours** | 12 colour themes (Royal Gold, Sankranti, Neon Night, Temple Red, Peacock, Sticker, Ugadi…) · solid or gradient text · solid / gradient / transparent background · 🎲 random palettes |
 | **Effects** | Shadow or neon glow (colour, blur, offset) · outline (colour, width) · size, weight, alignment, line height, letter spacing, padding |
-| **Font pickers** | **తెలుగు Telugu fonts**: choose a collection with counts (All 27, Display 8, Script 3, Sans 9, Serif 7, favourites) or a single font. **English fonts**: pick one of 32 English styles (Poppins, Playfair Display, Lobster, Dancing Script, Bebas Neue…) for English letters and numbers mixed into your Telugu text |
+| **Font pickers** | **తెలుగు Telugu fonts** (27) and **English fonts** (all 1,386 English families on Google Fonts; fonts that contain Telugu letters are left out). Pick a collection with counts or a single font. You work in one script at a time: the right-hand language decides which gallery you see, and the other picker is dimmed and switched off until you click it, so English fonts never touch Telugu words and the other way round. English gallery loads 36 at a time with *Show more* |
 | **Quick downloads** | Every font card has **PNG** (image with background), **Transparent** (PNG without background) and **Font** (the .ttf file) buttons |
 | **Studio** | Click any font to open it big. Switch fonts with ← →, then export **PNG / JPG / WEBP** at 1×–4×, or fixed sizes: Instagram square, WhatsApp/Instagram story, YouTube wide, banner |
 | **Share** | Copy the image to the clipboard, share via the phone share sheet, copy the Telugu text, or copy a **link to your exact design** |
@@ -45,7 +45,8 @@ Netlify, Vercel and Cloudflare Pages also work: drag-and-drop the folder, with n
 ```
 index.html              App markup + icon sprite
 css/styles.css          Design system, dark/light themes, responsive layout
-js/fonts.js             Font list, colour themes, sample phrases  ← add fonts / themes here
+js/fonts.js             Telugu font list and colour themes  ← add fonts / themes here
+js/english-fonts.js     All English Google Fonts families (generated from github.com/google/fonts)
 js/dictionary.js        Common words typed casually → correct spelling  ← add words here
 js/transliterate.js     Offline English → Telugu phonetic engine
 js/render.js            Canvas text renderer (previews + exports)
