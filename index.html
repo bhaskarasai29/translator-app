@@ -134,58 +134,65 @@
     </aside>
 
     <div class="main-col">
-      <!-- ============ COMPOSER ============ -->
-      <section class="composer" aria-label="Your text">
-        <div class="composer-top">
-          <div class="tabs" role="tablist" id="modeTabs">
-            <button role="tab" data-mode="telugu">తెలుగు <small>Type Telugu</small></button>
-            <button role="tab" data-mode="phonetic">English → తెలుగు <small>Phonetic</small></button>
-            <button role="tab" data-mode="translate">Translate <small>Meaning</small></button>
-          </div>
-          <button class="btn ghost sm" id="btnHelp"><svg><use href="#i-info"/></svg><span>Typing guide</span></button>
+      <!-- ============ YOUR TEXT ============ -->
+      <section class="composer dash-card" aria-label="Your text">
+        <h2 class="card-title">Your text</h2>
+        <div class="lang-bar">
+          <label class="lang-select"><span class="sr-only">From</span>
+            <select id="fromLang">
+              <option value="en">English</option>
+              <option value="te">Telugu</option>
+            </select>
+          </label>
+          <button class="swap-btn" id="btnSwap" aria-label="Swap languages" title="Swap"><svg><use href="#i-swap"/></svg></button>
+          <label class="lang-select"><span class="sr-only">To</span>
+            <select id="toLang">
+              <option value="te">Telugu</option>
+              <option value="te-meaning">Telugu (meaning)</option>
+            </select>
+          </label>
         </div>
-
-        <div class="input-wrap">
-          <textarea id="input" rows="2" spellcheck="false" autocomplete="off" placeholder="ఇక్కడ టైప్ చేయండి…"></textarea>
-          <div class="input-tools">
-            <span class="char-count" id="charCount">0</span>
-            <button class="icon-btn sm" id="btnClear" title="Clear"><svg><use href="#i-x"/></svg></button>
+        <div class="panes">
+          <div class="pane pane-in">
+            <textarea id="input" rows="3" spellcheck="false" autocomplete="off" aria-label="Your text"></textarea>
+            <button class="clear-x" id="btnClear" aria-label="Clear text" title="Clear"><svg><use href="#i-x"/></svg></button>
           </div>
-        </div>
-
-        <div class="converted" id="converted" hidden>
-          <div class="converted-label"><span id="convertedLabel">Telugu</span><span class="status" id="convertedStatus"></span></div>
-          <div class="converted-text" id="convertedText" lang="te"></div>
-          <button class="btn ghost sm" id="btnCopyText"><svg><use href="#i-copy"/></svg><span>Copy</span></button>
-        </div>
-
-        <div class="colours" id="colours" aria-label="Colours">
-          <div class="colours-head">
-            <h3>Colours</h3>
-            <button class="btn ghost sm" id="btnResetWordColours" hidden><svg><use href="#i-reset"/></svg><span>Reset word colours</span></button>
-          </div>
-          <div class="colour-modes" role="tablist" id="colourModes">
-            <button role="tab" data-cmode="one">One colour</button>
-            <button role="tab" data-cmode="word">Colour per word</button>
-            <button role="tab" data-cmode="multi">Multi-colour</button>
-          </div>
-          <div class="colour-rows" id="colourRows"></div>
-          <div class="colour-foot">
-            <label class="effect"><span>Effect</span>
-              <select id="effectSel">
-                <option value="none">None</option>
-                <option value="shadow">Shadow</option>
-                <option value="glow">Glow</option>
-                <option value="outline">Outline</option>
-                <option value="3d">3D</option>
-                <option value="sticker">Sticker</option>
-                <option value="custom" hidden>Custom</option>
-              </select>
-            </label>
+          <div class="pane pane-out" aria-live="polite">
+            <div class="out-te" id="convertedText" lang="te"></div>
+            <div class="out-src" id="outSource"></div>
+            <div class="out-foot">
+              <span class="status" id="convertedStatus"></span>
+              <button class="btn copy-btn" id="btnCopyText">Copy</button>
+            </div>
           </div>
         </div>
+        <p class="hint" id="inputHint"></p>
+      </section>
 
-        <div class="samples" id="samples" aria-label="Sample phrases"></div>
+      <!-- ============ COLOURS ============ -->
+      <section class="colours dash-card" id="colours" aria-label="Colours">
+        <div class="colours-head">
+          <h2 class="card-title">Colours</h2>
+          <button class="btn ghost sm" id="btnResetWordColours" hidden><svg><use href="#i-reset"/></svg><span>Reset word colours</span></button>
+        </div>
+        <div class="colour-modes" role="tablist" id="colourModes">
+          <button role="tab" data-cmode="word">Colour per word</button>
+          <button role="tab" data-cmode="multi">Multi-colour</button>
+        </div>
+        <div class="colour-rows" id="colourRows"></div>
+        <div class="colour-foot">
+          <label class="effect"><span>Effect</span>
+            <select id="effectSel">
+              <option value="none">None</option>
+              <option value="shadow">Shadow</option>
+              <option value="glow">Glow</option>
+              <option value="outline">Outline</option>
+              <option value="3d">3D</option>
+              <option value="sticker">Sticker</option>
+              <option value="custom" hidden>Custom</option>
+            </select>
+          </label>
+        </div>
       </section>
 
       <!-- ============ GALLERY ============ -->
@@ -272,14 +279,6 @@
         <div class="studio-panel-slot" id="studioPanelSlot"></div>
       </div>
     </div>
-  </dialog>
-
-  <!-- ============ HELP ============ -->
-  <dialog class="help" id="help" aria-label="Typing guide">
-    <div class="help-head"><h2>Phonetic typing guide</h2><button class="icon-btn" id="helpClose" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
-    <p class="muted">In <b>English → తెలుగు</b> mode, type how a word sounds. Capital letters matter: <code>t</code> త / <code>T</code> ట, <code>n</code> న / <code>N</code> ణ. Before a consonant, <code>n</code> or <code>m</code> becomes ం automatically, and so does an <code>m</code> at the end of a word.</p>
-    <table class="cheat" id="cheat"></table>
-    <p class="muted"><b>Translate</b> mode turns English sentences into Telugu meaning using the free MyMemory service, so it needs an internet connection.</p>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

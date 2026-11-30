@@ -5,7 +5,7 @@
 
   const FONTS = window.TELUGU_FONTS;
   const PRESETS = window.STYLE_PRESETS;
-  const { transliterate, CHEATSHEET } = window.Transliterator;
+  const { transliterate } = window.Transliterator;
   const { render } = window.TextRenderer;
   const STORE_KEY = 'akshara:v1';
   const $ = (s, el = document) => el.querySelector(s);
@@ -24,21 +24,21 @@
   // Bump when DEFAULT_STYLE changes so everyone gets the new default once.
   const STYLE_VERSION = 2;
 
-  const SAMPLES = {
-    telugu: window.SAMPLE_TEXTS,
-    phonetic: ['namaskaaram', 'SubhOdayam', 'telugu bhaasha tiyyadanam', 'sankraanti SubhAkAMkShalu', 'dIpAvaLi SubhAkAMkShalu', 'janmadina SubhAkAMkShalu', 'amma prEma', 'jai telugu talli'],
-    translate: ['Good morning', 'Happy birthday', 'Happy Diwali', 'I love my mother', 'Welcome to our home', 'Thank you very much'],
-  };
-
   const PLACEHOLDERS = {
     telugu: 'ఇక్కడ తెలుగులో టైప్ చేయండి లేదా పేస్ట్ చేయండి…',
-    phonetic: 'Type Telugu sounds in English letters, e.g. namaskaaram, SubhOdayam, telugu',
-    translate: 'Type an English sentence, e.g. Good morning, have a nice day',
+    phonetic: 'Type here, e.g. kOna seema andaalu',
+    translate: 'Type an English sentence, e.g. Good morning',
+  };
+
+  const HINTS = {
+    phonetic: 'Type Telugu words in English letters and they turn into Telugu as you type. For exact sounds use capitals: A=ఆ, E=ఏ, O=ఓ, T=ట, D=డ, N=ణ, L=ళ, Sh=ష, M=ం.',
+    translate: 'Type an English sentence and get its meaning in Telugu. Needs an internet connection.',
+    telugu: 'Type or paste Telugu text directly. Use the swap button to go back to typing in English letters.',
   };
 
   const S = {
-    mode: 'telugu',
-    inputs: { telugu: 'నమస్కారం', phonetic: '', translate: '' },
+    mode: 'phonetic',
+    inputs: { telugu: 'నమస్కారం', phonetic: 'namaskaaram', translate: '' },
     text: 'నమస్కారం',
     style: clone(DEFAULT_STYLE),
     favs: [],
@@ -47,8 +47,8 @@
     sort: 'default',
     theme: null,
     exp: { format: 'png', scale: 2, canvas: 'auto' },
-    // Colours section: mode = one | word | multi ; words = saved colour per word (kept forever)
-    colors: { mode: 'one', words: {}, palette: 'rainbow', offset: 0, effect: 'none' },
+    // Colours section: mode = word | multi ; words = saved colour per word (kept forever)
+    colors: { mode: 'word', words: {}, palette: 'rainbow', offset: 0, effect: 'none' },
   };
 
   const SWATCHES = ['#ffffff', '#e5293a', '#8b1c22', '#ff9a3c', '#ff6a1a', '#f2c335', '#ffe14d',
@@ -69,7 +69,8 @@
         const keepStyle = saved.styleVersion === STYLE_VERSION;
         Object.assign(S, saved, { style: keepStyle ? deepMerge(clone(DEFAULT_STYLE), saved.style || {}) : clone(DEFAULT_STYLE) });
         S.inputs = Object.assign({ telugu: '', phonetic: '', translate: '' }, saved.inputs || {});
-        S.colors = Object.assign({ mode: 'one', words: {}, palette: 'rainbow', offset: 0, effect: 'none' }, saved.colors || {});
+        S.colors = Object.assign({ mode: 'word', words: {}, palette: 'rainbow', offset: 0, effect: 'none' }, saved.colors || {});
+        if (S.colors.mode !== 'multi') S.colors.mode = 'word';   // "One colour" was removed
       }
     } catch (e) { /* storage unavailable */ }
 
@@ -173,42 +174,43 @@
   /* ---------------------------------------------------------------- composer */
   const input = $('#input');
 
+  // Language bar ↔ input mode:  English→Telugu = phonetic · English→Telugu (meaning) = translate · Telugu = telugu
   function setMode(mode) {
     // carry the current Telugu text into the Telugu editor when switching to it
     if (mode === 'telugu' && S.mode !== 'telugu') S.inputs.telugu = S.text;
     S.mode = mode;
-    $$('#modeTabs [data-mode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
+    const from = $('#fromLang'), to = $('#toLang');
+    from.value = mode === 'telugu' ? 'te' : 'en';
+    to.value = mode === 'translate' ? 'te-meaning' : 'te';
+    to.disabled = mode === 'telugu';
     input.value = S.inputs[mode] || '';
     input.placeholder = PLACEHOLDERS[mode];
     input.lang = mode === 'telugu' ? 'te' : 'en';
-    $('#converted').hidden = mode === 'telugu';
-    $('#convertedLabel').textContent = mode === 'phonetic' ? 'Telugu (as you type)' : 'Telugu translation';
+    $('#inputHint').textContent = HINTS[mode];
     $('#convertedStatus').textContent = '';
-    renderSamples();
     if (S.inputs[mode]) onInput(false);
     updateConverted();
-    autosize();
     save();
   }
 
-  function renderSamples() {
-    const box = $('#samples');
-    box.innerHTML = '';
-    for (const s of SAMPLES[S.mode]) {
-      const b = document.createElement('button');
-      b.className = 'chip sample';
-      b.textContent = s;
-      if (S.mode !== 'translate') b.lang = S.mode === 'telugu' ? 'te' : 'en';
-      b.onclick = () => { input.value = s; onInput(true); input.focus(); };
-      box.appendChild(b);
+  function modeFromSelects() {
+    if ($('#fromLang').value === 'te') return 'telugu';
+    return $('#toLang').value === 'te-meaning' ? 'translate' : 'phonetic';
+  }
+
+  function swapLanguages() {
+    if (S.mode === 'telugu') {
+      setMode(S.inputs.translate && !S.inputs.phonetic ? 'translate' : 'phonetic');
+    } else {
+      setMode('telugu');           // edit the Telugu result directly
     }
+    input.focus();
   }
 
   let tTimer, tSeq = 0;
   function onInput(immediate) {
     const v = input.value;
     S.inputs[S.mode] = v;
-    $('#charCount').textContent = [...v].length;
     if (S.mode === 'telugu') setText(v);
     else if (S.mode === 'phonetic') setText(transliterate(v));
     else {
@@ -216,8 +218,8 @@
       if (!v.trim()) { setText(''); $('#convertedStatus').textContent = ''; return; }
       $('#convertedStatus').textContent = 'Translating…';
       tTimer = setTimeout(() => translate(v), immediate ? 0 : 700);
+      updateConverted();
     }
-    autosize();
     save();
   }
 
@@ -238,7 +240,7 @@
       status.textContent = 'via MyMemory';
     } catch (e) {
       if (seq !== tSeq) return;
-      status.textContent = 'Translation service unavailable. Check your connection or try the Phonetic tab.';
+      status.textContent = 'Translation unavailable. Check your connection, or choose Telugu (not meaning).';
     }
   }
 
@@ -252,12 +254,9 @@
   }
 
   function updateConverted() {
-    $('#convertedText').textContent = S.text || '—';
-  }
-
-  function autosize() {
-    input.style.height = 'auto';
-    input.style.height = Math.min(input.scrollHeight + 2, 260) + 'px';
+    $('#convertedText').textContent = S.text || '';
+    // small line under the result: what you typed (hidden when typing Telugu directly)
+    $('#outSource').textContent = S.mode === 'telugu' ? '' : (S.inputs[S.mode] || '');
   }
 
   async function copyText(t) {
@@ -278,10 +277,10 @@
   // Colour used for a word in "Colour per word" mode (saved colour, else the main text colour)
   const wordColour = (w) => S.colors.words[w] || S.style.text.c1;
 
-  // Returns the per-word colour function used by the renderer, or null for "One colour".
+  // Per-word colour function for the renderer (null colour = use the main text fill).
   function colorFn() {
     const c = S.colors;
-    if (c.mode === 'word') return (w) => wordColour(w);
+    if (c.mode === 'word') return (w) => c.words[w] || null;
     if (c.mode === 'multi') {
       const pal = (PALETTES[c.palette] || PALETTES.rainbow).colors;
       return (w, i) => pal[(i + c.offset) % pal.length];
@@ -314,9 +313,7 @@
     $$('#colourModes [data-cmode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cmode === c.mode)));
     $('#btnResetWordColours').hidden = c.mode !== 'word' || !Object.keys(c.words).length;
 
-    if (c.mode === 'one') {
-      box.innerHTML = swatchRow('అన్నీ · All text', S.style.text.type === 'solid' ? S.style.text.c1 : S.style.text.c1, '*', true);
-    } else if (c.mode === 'word') {
+    if (c.mode === 'word') {
       box.innerHTML = words.length
         ? words.slice(0, 60).map((w) => swatchRow(w, wordColour(w), w)).join('') +
           (words.length > 60 ? '<p class="hint">Showing the first 60 words.</p>' : '')
@@ -891,15 +888,6 @@
     $('#btnInstall').hidden = false;
   });
 
-  /* ---------------------------------------------------------------- help */
-  function buildHelp() {
-    const t = $('#cheat');
-    t.innerHTML = CHEATSHEET.map(([h, row]) => `<tr><th>${h}</th><td lang="te">${row.split(' · ').map((x) => `<span>${x.replace(/^(\S+)/, '<code>$1</code>')}</span>`).join('')}</td></tr>`).join('');
-    $('#btnHelp').onclick = () => $('#help').showModal();
-    $('#helpClose').onclick = () => $('#help').close();
-    $('#help').addEventListener('click', (e) => { if (e.target.id === 'help') e.target.close(); });
-  }
-
   /* ---------------------------------------------------------------- init */
   function init() {
     load();
@@ -909,10 +897,11 @@
     syncControls();
     buildGallery();
     buildStudio();
-    buildHelp();
     buildColours();
 
-    $$('#modeTabs [data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    $('#fromLang').addEventListener('change', () => setMode(modeFromSelects()));
+    $('#toLang').addEventListener('change', () => setMode(modeFromSelects()));
+    $('#btnSwap').onclick = swapLanguages;
     input.addEventListener('input', () => onInput(false));
     $('#btnClear').onclick = () => { input.value = ''; onInput(true); input.focus(); };
     $('#btnCopyText').onclick = () => copyText(S.text);
@@ -952,8 +941,6 @@
 
     setMode(S.mode);
     if (S.mode === 'telugu' && !input.value) { input.value = S.text; S.inputs.telugu = S.text; }
-    $('#charCount').textContent = [...input.value].length;
-    autosize();
 
     if (S.openFont && FONTS.some((f) => f.id === S.openFont)) openStudio(S.openFont);
 

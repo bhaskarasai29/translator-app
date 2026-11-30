@@ -96,14 +96,3 @@ window.STYLE_PRESETS = [
   { id: 'fire',     name: 'Fire',         text: { type: 'gradient', c1: '#ffe259', c2: '#ff512f', angle: 270 }, bg: { type: 'solid', c1: '#160a05' }, shadow: { on: true, color: '#ff3d00', blur: 24, x: 0, y: 0 }, stroke: { on: false } },
   { id: 'ink',      name: 'Ink Outline',  text: { type: 'solid', c1: '#ffffff' }, bg: { type: 'solid', c1: '#ffffff' }, shadow: { on: false }, stroke: { on: true, color: '#1d3557', width: 3 } },
 ];
-
-window.SAMPLE_TEXTS = [
-  'నమస్కారం',
-  'శుభోదయం',
-  'తెలుగు భాష తియ్యదనం',
-  'సంక్రాంతి శుభాకాంక్షలు',
-  'దీపావళి శుభాకాంక్షలు',
-  'జన్మదిన శుభాకాంక్షలు',
-  'అమ్మ ప్రేమ',
-  'జై తెలుగు తల్లి',
-];
