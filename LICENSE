@@ -1,21 +1,31 @@
-MIT License
+Copyright (c) 2026 brotherstwin. All rights reserved.
 
-Copyright (c) 2026 bhaskarasai29
+Akshara — Telugu Font Studio
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This software, including its source code, design, graphics, icons and
+documentation (the "Software"), is the property of brotherstwin.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+No part of the Software may be copied, modified, merged, published,
+distributed, sublicensed, sold, or used to create derivative works, in
+whole or in part, without prior written permission from brotherstwin.
+
+Using the hosted app:
+Anyone may use the published app to create text and images. Images you
+create with the app are yours to use.
+
+Third-party components:
+The following are not owned by brotherstwin and remain under their own terms:
+  - Fonts served by Google Fonts: SIL Open Font License 1.1, by their
+    respective designers.
+  - fonts/suguna.ttf: Suguna font, by its original authors, under its
+    own licence.
+  - Translation results from the MyMemory API (https://mymemory.translated.net/),
+    under MyMemory's terms of service.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+BROTHERSTWIN BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+For permissions, contact brotherstwin via https://github.com/bhaskarasai29

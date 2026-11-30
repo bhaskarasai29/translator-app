@@ -1,3 +1,4 @@
+/*! Akshara — Telugu Font Studio | Copyright (c) 2026 brotherstwin. All rights reserved. */
 /*
  * English (phonetic) → Telugu transliterator.
  * Works fully offline. Scheme is close to Lekhini / RTS:

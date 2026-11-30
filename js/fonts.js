@@ -1,3 +1,4 @@
+/*! Akshara — Telugu Font Studio | Copyright (c) 2026 brotherstwin. All rights reserved. */
 /*
  * Telugu fonts. Most come from Google Fonts (SIL Open Font License 1.1).
  * Fonts with `local` ship with the app in /fonts and load from that file.

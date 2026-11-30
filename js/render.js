@@ -1,3 +1,4 @@
+/*! Akshara — Telugu Font Studio | Copyright (c) 2026 brotherstwin. All rights reserved. */
 /*
  * Canvas text renderer — used for both the gallery previews and the exported images,
  * so what you see is exactly what you download.

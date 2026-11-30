@@ -1,3 +1,4 @@
+/*! Akshara — Telugu Font Studio | Copyright (c) 2026 brotherstwin. All rights reserved. */
 /* Service worker: offline app shell + cached Google Fonts */
 const VERSION = 'akshara-v2';
 const SHELL = [

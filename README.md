@@ -1,5 +1,7 @@
 # Akshara: Telugu Font Studio
 
+© 2026 **brotherstwin**. All rights reserved.
+
 A fast, installable web app for making stylish Telugu text. Type in Telugu, type Telugu sounds in English letters, or translate an English sentence. Your text is previewed live in **26 free Telugu fonts**, with full control over colours, gradients, glow, outline and layout. You can then download a high-resolution image.
 
 No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
@@ -69,9 +71,15 @@ fonts/                  Bundled font files (Suguna)
 
 Before a consonant, `n` or `m` becomes ం automatically (andaru → అందరు), and so does an `m` at the end of a word (namaskaaram → నమస్కారం). Type `_` to break a combination or keep a final consonant (`nam_` → నమ్).
 
-## Licences
+## Copyright & licence
 
-- App code: MIT (see `LICENSE`).
-- Fonts: Google Fonts families are under the SIL Open Font License 1.1, by their respective designers.
-- `fonts/suguna.ttf`: added by the repo owner. The file has no licence information embedded, so check its terms before using it commercially.
+© 2026 **brotherstwin**. All rights reserved.
+
+The app's source code, design, graphics and icons belong to brotherstwin. They may not be copied, modified, redistributed or used in other projects without written permission. See [`LICENSE`](LICENSE) for the full terms.
+
+Anyone may use the published app, and the images people create with it are theirs.
+
+Third-party parts keep their own licences:
+- Google Fonts families: SIL Open Font License 1.1, by their respective designers.
+- `fonts/suguna.ttf`: by its original authors. The file has no licence information embedded, so check its terms before commercial use.
 - Translation: [MyMemory](https://mymemory.translated.net/) free API (anonymous use is limited to about 5,000 characters/day).

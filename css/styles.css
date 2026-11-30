@@ -1,5 +1,6 @@
 /* ============================================================
    Akshara — Telugu Font Studio
+   Copyright (c) 2026 brotherstwin. All rights reserved.
    ============================================================ */
 :root {
   --font-ui: "Plus Jakarta Sans", "Noto Sans Telugu", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -459,6 +460,7 @@ select:disabled { opacity: .5; cursor: not-allowed; }
 .foot { color: var(--muted); font-size: 13px; text-align: center; padding: 10px 0 0; }
 .foot p { margin: 4px 0; }
 .kbd-hint kbd { margin: 0 1px; }
+.copyright { color: var(--text); font-weight: 500; }
 
 /* ---------------------------------------------------------------- dialogs */
 dialog {
