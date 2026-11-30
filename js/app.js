@@ -512,7 +512,17 @@
     return `akshara-${font.id}-${Date.now().toString(36)}.${ext}`;
   }
 
-  function downloadBlob(blob, name) {
+  // When hosted as a Claude artifact, downloads go through the host's save API.
+  let hostDownloads = null;
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then((d) => { hostDownloads = d; }).catch(() => {});
+  }
+
+  async function downloadBlob(blob, name) {
+    if (hostDownloads) {
+      try { await hostDownloads.save({ filename: name, data: blob }); return true; }
+      catch (e) { if (!e || e.code !== 'declined') toast('Download isn’t available here'); return false; }
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -520,14 +530,14 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return true;
   }
 
   async function quickExport(font, action) {
     try {
       if (action === 'download') {
         const { blob, type } = await makeImage(font);
-        downloadBlob(blob, fileName(font, type));
-        toast(`Downloaded ${font.name} image`);
+        if (await downloadBlob(blob, fileName(font, type))) toast(`Downloaded ${font.name} image`);
       } else if (action === 'copy') {
         await copyImage(font);
       }
@@ -549,8 +559,7 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: 'Telugu text by Akshara', text: S.text });
       } else {
-        downloadBlob(blob, file.name);
-        toast('Sharing isn’t supported here, so the image was downloaded');
+        if (await downloadBlob(blob, file.name)) toast('Sharing isn’t supported here, so the image was downloaded');
       }
     } catch (e) { if (e && e.name !== 'AbortError') toast('Share cancelled'); }
   }
