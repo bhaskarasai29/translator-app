@@ -422,12 +422,46 @@
     </div>`;
   }
 
+  /* ---- Colour per word: select one word, several words or the whole sentence, then pick a colour ---- */
+  const allWords = () => (S.text || '').split(/\s+/).filter(Boolean);
+  let selIdx = new Set();          // indices into allWords() (not saved)
+  let selAnchor = null;
+  let lastWordsSig = '';
+
+  function bgCss() {
+    const bg = S.style.bg;
+    if (bg.type === 'gradient') return `linear-gradient(${bg.angle}deg, ${bg.c1}, ${bg.c2})`;
+    if (bg.type === 'none') return 'var(--checker)';
+    return bg.c1;
+  }
+
+  function selectedWords() {
+    const words = allWords();
+    return [...selIdx].sort((x, y) => x - y).map((i) => words[i]).filter(Boolean);
+  }
+
+  function selectionLabel() {
+    const n = selIdx.size, total = allWords().length;
+    if (!n) return 'Nothing selected: colour goes to the whole sentence';
+    if (n === total) return 'Whole sentence selected';
+    return `${n} word${n === 1 ? '' : 's'} selected`;
+  }
+
+  // Current colour of the selection (or of the whole sentence), if it is all one colour
+  function selectionColour() {
+    const ws = selIdx.size ? selectedWords() : allWords();
+    const cols = new Set(ws.map((w) => wordColour(w).toLowerCase()));
+    return cols.size === 1 ? [...cols][0] : null;
+  }
+
   let lastRowsKey = '';
   function renderColourRows(force) {
     const box = $('#colourRows');
     const c = S.colors;
-    const words = uniqueWords();
-    const key = c.mode + '|' + c.palette + '|' + words.join('\u0001') + '|' + JSON.stringify(c.words) + '|' + S.style.text.c1;
+    const words = allWords();
+    const sig = words.join('\u0001');
+    if (sig !== lastWordsSig) { selIdx = new Set(); selAnchor = null; lastWordsSig = sig; }
+    const key = c.mode + '|' + c.palette + '|' + sig + '|' + JSON.stringify(c.words) + '|' + S.style.text.c1 + '|' + bgCss() + '|' + [...selIdx].join(',');
     if (!force && key === lastRowsKey) return;
     lastRowsKey = key;
 
@@ -435,15 +469,33 @@
     $('#btnResetWordColours').hidden = c.mode !== 'word' || !Object.keys(c.words).length;
 
     if (c.mode === 'word') {
-      box.innerHTML = words.length
-        ? words.slice(0, 60).map((w) => swatchRow(w, wordColour(w), w)).join('') +
-          (words.length > 60 ? '<p class="hint">Showing the first 60 words.</p>' : '')
-        : '<p class="hint">Type some text above to colour each word.</p>';
+      if (!words.length) { box.innerHTML = '<p class="hint">Type some text above, then select words here to colour them.</p>'; return; }
+      const cur = selectionColour() || '#000000';
+      box.innerHTML = `
+        <div class="sel-bar">
+          <span class="sel-help">Tap words to select them, or drag across words to select a phrase. Then pick a colour.</span>
+          <span class="sel-actions">
+            <button class="btn sm" id="btnSelAll">Select whole sentence</button>
+            <button class="btn ghost sm" id="btnSelNone">Clear selection</button>
+          </span>
+        </div>
+        <div class="sentence" id="sentence" style="background:${bgCss()}" lang="te">${
+          words.map((w, i) => `<button class="wchip${selIdx.has(i) ? ' sel' : ''}" data-i="${i}" style="color:${escapeHTML(wordColour(w))}">${escapeHTML(w)}</button>`).join(' ')
+        }</div>
+        ${swatchRow(selectionLabel(), cur, '__sel__', true).replace('aria-pressed="' + cur + '"', '')}`;
+      if (!selectionColour()) $$('.colour-row[data-key="__sel__"] .swatch', box).forEach((b) => b.setAttribute('aria-pressed', 'false'));
     } else {
       box.innerHTML = '<div class="swatches">' + Object.entries(PALETTES).map(([id, p]) =>
         `<button class="palette" data-pal="${id}" aria-pressed="${id === c.palette}"><i>${p.colors.map((x) => `<b style="background:${x}"></b>`).join('')}</i>${p.name}</button>`
       ).join('') + `<button class="btn sm" id="btnShuffle"><svg><use href="#i-dice"/></svg><span>Shuffle</span></button></div>`;
     }
+  }
+
+  // repaint selection highlight without rebuilding (used while dragging)
+  function paintSelection() {
+    $$('#sentence .wchip').forEach((b) => b.classList.toggle('sel', selIdx.has(Number(b.dataset.i))));
+    const lab = $('.colour-row[data-key="__sel__"] .word');
+    if (lab) lab.textContent = selectionLabel();
   }
 
   function setRowColour(key, colour) {
@@ -452,6 +504,10 @@
       S.style.text.c1 = colour;
       S.style.preset = null;
       syncControls();
+    } else if (key === '__sel__') {
+      const ws = selIdx.size ? selectedWords() : allWords();
+      for (const w of ws) S.colors.words[w] = colour;
+      if (!selIdx.size) toast('Colour applied to the whole sentence');
     } else {
       S.colors.words[key] = colour;
     }
@@ -496,7 +552,45 @@
       styleChanged();
     }));
     const box = $('#colourRows');
+    // word selection: tap toggles, drag selects a range, Shift-click extends from the last word
+    let drag = null;
+    const chipAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('#sentence .wchip'); };
+    box.addEventListener('pointerdown', (e) => {
+      const chip = e.target.closest('#sentence .wchip');
+      if (!chip || e.button > 0) return;
+      e.preventDefault();
+      drag = { start: Number(chip.dataset.i), moved: false, base: new Set(selIdx) };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const chip = chipAt(e.clientX, e.clientY);
+      if (!chip) return;
+      const j = Number(chip.dataset.i);
+      if (j === drag.start && !drag.moved) return;
+      drag.moved = true;
+      const [lo, hi] = [Math.min(drag.start, j), Math.max(drag.start, j)];
+      selIdx = new Set(Array.from({ length: hi - lo + 1 }, (_, k) => lo + k));
+      paintSelection();
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (!d.moved) {
+        const i = d.start;
+        if (e.shiftKey && selAnchor !== null) {
+          const [lo, hi] = [Math.min(selAnchor, i), Math.max(selAnchor, i)];
+          selIdx = new Set(Array.from({ length: hi - lo + 1 }, (_, k) => lo + k));
+        } else if (selIdx.has(i)) selIdx.delete(i);
+        else selIdx.add(i);
+        selAnchor = i;
+      } else selAnchor = d.start;
+      renderColourRows(true);
+    });
+    window.addEventListener('pointercancel', () => { drag = null; });
+
     box.addEventListener('click', (e) => {
+      if (e.target.closest('#btnSelAll')) { selIdx = new Set(allWords().map((_, i) => i)); return renderColourRows(true); }
+      if (e.target.closest('#btnSelNone')) { selIdx = new Set(); return renderColourRows(true); }
       const sw = e.target.closest('.swatch');
       if (sw) return setRowColour(sw.closest('.colour-row').dataset.key, sw.dataset.c);
       const pal = e.target.closest('.palette');
@@ -509,6 +603,10 @@
       const key = row.dataset.key;
       // live update without rebuilding the row (keeps the native picker open)
       if (key === '*') { S.style.text.type = 'solid'; S.style.text.c1 = e.target.value; S.style.preset = null; syncControls(); }
+      else if (key === '__sel__') {
+        for (const w of (selIdx.size ? selectedWords() : allWords())) S.colors.words[w] = e.target.value;
+        $$('#sentence .wchip').forEach((b) => { if (!selIdx.size || selIdx.has(Number(b.dataset.i))) b.style.color = e.target.value; });
+      }
       else S.colors.words[key] = e.target.value;
       e.target.parentElement.style.setProperty('--c', e.target.value);
       $$('.swatch', row).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === e.target.value.toLowerCase())));
@@ -516,7 +614,7 @@
     });
     box.addEventListener('change', (e) => { if (e.target.type === 'color') renderColourRows(true); });
     $('#btnResetWordColours').onclick = () => {
-      for (const w of uniqueWords()) delete S.colors.words[w];
+      for (const w of allWords()) delete S.colors.words[w];
       renderColourRows(true); styleChanged(); toast('Word colours reset');
     };
     $('#effectSel').addEventListener('change', (e) => applyEffect(e.target.value));

@@ -488,6 +488,30 @@ select:disabled { opacity: .5; cursor: not-allowed; }
 .effect { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 15px; }
 .effect select { width: auto; min-width: 170px; padding-top: 11px; padding-bottom: 11px; background-color: var(--surface); }
 .colours .hint { color: var(--muted); font-size: 13px; margin: 0; }
+.sel-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.sel-help { color: var(--muted); font-size: 13.5px; }
+.sel-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.sentence {
+  display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  touch-action: pan-y;
+  user-select: none; -webkit-user-select: none;
+  margin-bottom: 6px;
+}
+.wchip {
+  font-family: "Noto Sans Telugu", var(--font-ui);
+  font-size: 24px; font-weight: 600; line-height: 1.35;
+  padding: 2px 8px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  transition: background .12s, border-color .12s;
+}
+.wchip:hover { border-color: rgba(0, 0, 0, .18); }
+.wchip.sel { border-color: var(--accent-2); background: rgba(238, 61, 110, .14); box-shadow: 0 0 0 2px rgba(238, 61, 110, .18); }
 
 /* ---------------------------------------------------------------- font pickers */
 .font-pickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
@@ -755,6 +779,7 @@ dialog[open] { animation: pop .25s var(--ease); }
 
 @media (max-width: 520px) {
   .colour-row { grid-template-columns: 1fr; gap: 6px; }
+  .wchip { font-size: 20px; }
   .swatch { width: 32px; height: 32px; }
   .swatch-custom { width: 40px; height: 32px; }
   .colour-modes button { padding: 9px 12px; font-size: 14px; }
