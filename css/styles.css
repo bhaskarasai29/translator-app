@@ -129,13 +129,9 @@ code, kbd {
 }
 .brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
 .brand-mark {
-  width: 42px; height: 42px;
-  display: grid; place-items: center;
-  border-radius: 13px;
-  background: var(--accent-grad);
-  color: #fff;
-  font-family: "Noto Sans Telugu", sans-serif;
-  font-weight: 700; font-size: 24px; line-height: 1;
+  width: 42px; height: 42px; flex: none;
+  display: block;
+  border-radius: 11px;
   box-shadow: 0 6px 20px rgba(238, 61, 110, .4);
 }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }

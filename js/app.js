@@ -1180,7 +1180,10 @@
   function applyTheme() {
     const t = S.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
     document.documentElement.dataset.theme = t;
-    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#f7f5fb' : '#0f0c1d';
+    const bar = t === 'light' ? '#f7f5fb' : '#0f0c1d';
+    document.querySelector('meta[name="theme-color"]').content = bar;
+    const app = window.AksharaAndroid;
+    if (app && typeof app.setSystemBars === 'function') app.setSystemBars(bar, t === 'light');
   }
 
   function shareLink() {

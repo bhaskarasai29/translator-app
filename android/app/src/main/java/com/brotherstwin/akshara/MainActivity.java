@@ -33,6 +33,12 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
@@ -52,6 +58,7 @@ public class MainActivity extends Activity {
     static final String START_URL = "https://" + HOST + "/index.html";
 
     private WebView web;
+    private FrameLayout root;
 
     // a save that is waiting for the storage permission (Android 7–9 only)
     private byte[] pendingBytes;
@@ -63,7 +70,12 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0F0C1D"));
-        setContentView(web);
+        root = new FrameLayout(this);
+        root.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        applySystemBars(Color.parseColor("#0F0C1D"), false);
+        keepClearOfSystemBars();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -106,6 +118,52 @@ public class MainActivity extends Activity {
             web.destroy();
         }
         super.onDestroy();
+    }
+
+    /* ------------------------------------------------------------------ status bar / navigation bar */
+
+    /**
+     * Android 15+ always draws apps edge to edge (under the status and navigation bars).
+     * Pad the page by the bars' size, and by the keyboard while it is open, so nothing hides
+     * under the clock or the keyboard. Older versions already lay the app out between the bars.
+     */
+    private void keepClearOfSystemBars() {
+        if (Build.VERSION.SDK_INT < 35) return;
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            return WindowInsets.CONSUMED;
+        });
+        root.requestApplyInsets();
+    }
+
+    /** Colour behind the status / navigation bars and whether their icons should be dark. */
+    @SuppressWarnings("deprecation")
+    private void applySystemBars(int color, boolean lightBackground) {
+        root.setBackgroundColor(color);
+        Window w = getWindow();
+        if (Build.VERSION.SDK_INT < 35) {
+            w.setStatusBarColor(color);
+            w.setNavigationBarColor(color);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance(lightBackground ? mask : 0, mask);
+            }
+        } else {
+            View d = w.getDecorView();
+            int f = d.getSystemUiVisibility();
+            f = lightBackground ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            if (Build.VERSION.SDK_INT >= 26) {
+                f = lightBackground ? (f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            }
+            d.setSystemUiVisibility(f);
+        }
     }
 
     /* ------------------------------------------------------------------ serving the bundled app */
@@ -202,6 +260,21 @@ public class MainActivity extends Activity {
             final String name = safeName(fileName);
             final String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime;
             runOnUiThread(() -> save(bytes, name, type));
+        }
+
+        /** The web app tells us its theme colour so the bars match (dark / light mode). */
+        @JavascriptInterface
+        public void setSystemBars(String hexColor, boolean lightBackground) {
+            final int c;
+            try {
+                c = Color.parseColor(hexColor);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+            runOnUiThread(() -> {
+                web.setBackgroundColor(c);
+                applySystemBars(c, lightBackground);
+            });
         }
 
         @JavascriptInterface
