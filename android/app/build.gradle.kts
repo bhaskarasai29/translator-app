@@ -14,6 +14,8 @@ val copyWebApp by tasks.registering(Sync::class) {
     into(webOut.map { it.dir("www") })
 }
 
+val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+
 android {
     namespace = "com.brotherstwin.akshara"
     compileSdk = 35
@@ -22,14 +24,28 @@ android {
         applicationId = "com.brotherstwin.akshara"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = runNumber
+        versionName = "1.0.$runNumber"
+    }
+
+    signingConfigs {
+        // Sideload key kept in the repo so every build installs over the previous one.
+        // For the Play Store, use a private key stored in GitHub secrets instead.
+        create("sideload") {
+            storeFile = file("../keystore/akshara-sideload.keystore")
+            storePassword = "akshara-sideload"
+            keyAlias = "akshara"
+            keyPassword = "akshara-sideload"
+        }
     }
 
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            // Android Studio: Build → Generate Signed App Bundle / APK… signs this with your own key.
+            signingConfig = signingConfigs.getByName("sideload")
+        }
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("sideload")
         }
     }
 

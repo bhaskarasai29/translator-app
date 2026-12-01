@@ -1,0 +1,68 @@
+# Builds the Akshara Android app (APK) on every push to main.
+# The APK is published as the "Akshara APK" release and also stored on the `apk` branch.
+name: Build Akshara APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        run: |
+          set -o pipefail
+          chmod +x android/gradlew
+          (cd android && ./gradlew assembleRelease --no-daemon --stacktrace) 2>&1 | tee build.log
+          cp android/app/build/outputs/apk/release/app-release.apk Akshara.apk
+          ls -la Akshara.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Akshara-apk
+          path: Akshara.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete akshara-apk --yes --cleanup-tag || true
+          gh release create akshara-apk Akshara.apk \
+            --title "Akshara APK (build ${{ github.run_number }})" \
+            --notes "Android app built from ${{ github.sha }}. Download Akshara.apk below and open it on your phone to install." \
+            --latest
+
+      - name: Store APK on the apk branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out && cd out
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          if [ -f ../Akshara.apk ]; then cp ../Akshara.apk .; fi
+          if [ -f ../build.log ]; then tail -n 400 ../build.log > build-log.txt; fi
+          echo "run ${{ github.run_number }} (${{ job.status }}) from ${{ github.sha }}" > STATUS.txt
+          git add -A
+          git commit -qm "Akshara APK build ${{ github.run_number }} (${{ job.status }})"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:apk

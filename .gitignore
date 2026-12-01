@@ -8,4 +8,5 @@ android/local.properties
 android/.idea/
 *.apk
 *.keystore
+!android/keystore/akshara-sideload.keystore
 *.jks

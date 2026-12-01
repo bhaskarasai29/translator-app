@@ -27,7 +27,9 @@ Previews and exports use the same canvas renderer, so the image you download loo
 
 The `android/` folder is an Android Studio project that wraps the app as **Akshara**. The whole web app is copied inside the APK when it's built, so it works offline. Translation and Google Fonts still need internet. Images and fonts are saved to **Downloads/Akshara** on the phone.
 
-**Build the APK:**
+**Download the APK:** every push to `main` builds it on GitHub (`.github/workflows/android-apk.yml`). Get `Akshara.apk` from [Releases → Akshara APK](https://github.com/bhaskarasai29/translator-app/releases/tag/akshara-apk). Builds are signed with the sideload key in `android/keystore/`, so a new build installs over the old one. This key is fine for personal use; for the Play Store, use a private key kept in GitHub secrets.
+
+**Build it yourself instead:**
 1. Install [Android Studio](https://developer.android.com/studio).
 2. Choose **File → Open**, then pick the `android` folder and wait for Gradle sync to finish.
 3. For a quick test build: **Build → Build App Bundle(s) / APK(s) → Build APK(s)**. You'll find it at `android/app/build/outputs/apk/debug/app-debug.apk`.
