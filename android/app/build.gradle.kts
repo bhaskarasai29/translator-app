@@ -36,6 +36,8 @@ android {
             storePassword = "akshara-sideload"
             keyAlias = "akshara"
             keyPassword = "akshara-sideload"
+            enableV1Signing = true   // older / phone-brand installers
+            enableV2Signing = true
         }
     }
 
