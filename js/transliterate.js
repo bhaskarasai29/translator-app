@@ -190,6 +190,8 @@
     if (w.length >= 5 && /udu$/.test(w)) return w.slice(0, -3) + 'uDu';      // appudu, raamudu, devudu → ుడు
     if (w.length >= 6 && /aadu$/.test(w)) return w.slice(0, -4) + 'aaDu';    // cheppaadu, vachaadu → ాడు
     if (w.length >= 6 && /ledh?u$/.test(w)) return w.replace(/ledh?u$/, 'lEdu'); // cheppaledu, raaledu → లేదు
+    if (w.length >= 5 && /esh$/.test(w)) return w.slice(0, -3) + 'ESh';      // naresh, mahesh → ేష్
+    if (w.length >= 5 && /ish$/.test(w)) return w.slice(0, -3) + 'ISh';      // satish, harish → ీష్
     return w;
   }
 
@@ -198,6 +200,8 @@
   function convertWord(word, opts) {
     if (opts.smartWords !== false) {
       const lower = word.toLowerCase();
+      // A capital only on the first letter is name / sentence capitalisation (Ramakrishna, Tirupati),
+      // not an exact-sound letter, so the word is treated like lowercase typing.
       const casual = word === lower || (word.length > 1 && word.slice(1) === lower.slice(1));
       if (casual) {
         const own = opts.choices;                                   // words the person picked themselves
@@ -208,10 +212,34 @@
           const best = bestWord(lower);
           if (best) return best;
         }
-        if (word === lower) return core(applyEndingRules(lower), opts);
+        const joined = splitCompound(lower, opts);                   // ramakrishna = rama + krishna
+        if (joined) return joined;
+        return core(applyEndingRules(lower), opts);
       }
     }
     return core(word, opts);
+  }
+
+  // A known word, from the word list or the Telugu dictionary (no guessing).
+  function knownWord(w, opts) {
+    const d = dict();
+    if (opts.choices && Object.prototype.hasOwnProperty.call(opts.choices, w)) return opts.choices[w];
+    if (Object.prototype.hasOwnProperty.call(d, w)) return d[w];
+    if (opts.lexicon !== false && w.length >= 4) return bestWord(w);
+    return null;
+  }
+
+  // Two known words written together: ramakrishna → rama + krishna → రామకృష్ణ.
+  function splitCompound(w, opts) {
+    if (w.length < 6) return null;
+    for (let i = w.length - 3; i >= 3; i--) {          // prefer the longest first part
+      const left = w.slice(0, i), right = w.slice(i);
+      const a = knownWord(left, opts);
+      if (!a) continue;
+      const b = knownWord(right, opts) || (right.length >= 4 && Object.prototype.hasOwnProperty.call(dict(), right) ? dict()[right] : null);
+      if (b) return a + b;
+    }
+    return null;
   }
 
   /**
@@ -320,7 +348,8 @@
     ['Examples', 'namaskaaram నమస్కారం · telugu తెలుగు · appudu అప్పుడు · kRShNa కృష్ణ'],
   ];
 
-  const api = { transliterate, transliterateTokens, alternatives, CHEATSHEET, core, teluguToCasual, looseKey, strictKey, setLexicon, hasLexicon, candidates, bestWord, applyEndingRules };
+  const isKnownWord = (w) => !!knownWord(String(w).toLowerCase(), {});
+  const api = { transliterate, transliterateTokens, alternatives, isKnownWord, CHEATSHEET, core, teluguToCasual, looseKey, strictKey, setLexicon, hasLexicon, candidates, bestWord, applyEndingRules };
   global.Transliterator = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

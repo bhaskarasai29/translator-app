@@ -405,6 +405,13 @@ select:disabled { opacity: .5; cursor: not-allowed; }
 .wm-reset { width: 100%; margin-top: 4px; padding: 8px 10px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent-2); font-size: 13px; font-weight: 600; text-align: left; }
 .out-te:empty::before { content: "తెలుగు"; color: var(--muted); opacity: .5; }
 .out-src { margin-top: 26px; color: var(--muted); font-size: 17px; word-break: break-word; }
+.alt-line { margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.alt-btn {
+  font-family: "Noto Sans Telugu", var(--font-ui); font-size: 18px; font-weight: 600;
+  padding: 4px 12px; border-radius: 10px;
+  border: 1px dashed var(--accent-2); background: rgba(238, 61, 110, .08); color: var(--text);
+}
+.alt-btn:hover { background: rgba(238, 61, 110, .16); }
 .out-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .status { font-size: 13px; color: var(--accent-1); }
 .copy-btn { padding: 11px 18px; border-radius: 14px; font-size: 16px; font-weight: 500; }

@@ -258,7 +258,7 @@
 
     fillLangSelect($('#fromLang'), [['en', 'English'], ['te', 'Telugu']], from);
     fillLangSelect($('#toLang'), from === 'en'
-      ? [['te', 'Telugu'], ['te-meaning', 'Telugu (meaning)'], ['en', 'English']]
+      ? [['te', 'Telugu'], ['te-meaning', 'Telugu (translate)'], ['en', 'English']]
       : [['te', 'Telugu'], ['en', 'English']], to);
 
     input.value = S.inputs[mode] || '';
@@ -301,6 +301,7 @@
   let tTimer, tSeq = 0;
   function onInput(immediate) {
     const v = input.value;
+    setAlt(null);
     S.inputs[S.mode] = v;
     if (S.mode === 'telugu' || S.mode === 'english') setText(v);
     else if (S.mode === 'phonetic') setText(transliterate(v, { choices: S.choices }));
@@ -328,12 +329,41 @@
       if (j.responseStatus !== 200 && j.responseStatus !== '200') throw new Error(j.responseDetails || 'error');
       const tmp = document.createElement('textarea');
       tmp.innerHTML = j.responseData.translatedText;
-      setText(tmp.value);
-      status.textContent = `${langName(S.lang.from)} → ${langName(S.lang.to)} · via MyMemory`;
+      let out = tmp.value.trim();
+      let alt = null;
+      let note = `${langName(S.lang.from)} → ${langName(S.lang.to)} · via MyMemory`;
+      if (S.lang.from === 'en' && S.lang.to === 'te-meaning') {
+        // Names have no "meaning": translation services may return a longer phrase
+        // (Ramakrishna → రామకృష్ణ పరమహంస). For short name-like input, show it by sound instead.
+        const sound = transliterate(src, { choices: S.choices });
+        const words = src.split(/\s+/).filter(Boolean);
+        const tWords = out.split(/\s+/).filter(Boolean).length;
+        const capitalised = words.every((w) => /^[A-Z][A-Za-z'.-]*$/.test(w));
+        const nameLike = words.length <= 3 && tWords > words.length && (capitalised || words.length === 1);
+        if (nameLike && sound && sound !== out) {
+          alt = { text: out, label: 'Translation:' };
+          out = sound;
+          note = 'Looks like a name, so it is shown by sound';
+        } else if (sound && sound !== out && words.length <= 3 &&
+                   words.every((w) => TL.isKnownWord(w))) {   // names or Telugu words typed in English
+          alt = { text: sound, label: 'By sound:' };
+        }
+      }
+      setText(out);
+      setAlt(alt);
+      status.textContent = note;
     } catch (e) {
       if (seq !== tSeq) return;
       status.textContent = 'Translation unavailable right now. Check your connection and try again.';
     }
+  }
+
+  // A second version of the result (translation ↔ by sound) the person can switch to with one tap.
+  let altResult = null;
+  function setAlt(alt) {
+    altResult = alt;
+    $('#altLine').hidden = !alt;
+    if (alt) { $('#altLabel').textContent = alt.label; $('#altBtn').textContent = alt.text; }
   }
 
   function setText(t) {
@@ -1292,6 +1322,13 @@
     $('#fromLang').addEventListener('change', (e) => setLang(e.target.value, S.lang.to));
     $('#toLang').addEventListener('change', (e) => setLang(S.lang.from, e.target.value));
     $('#btnSwap').onclick = swapLanguages;
+    $('#altBtn').onclick = () => {
+      if (!altResult) return;
+      const current = S.text;
+      const label = altResult.label === 'By sound:' ? 'Translation:' : 'By sound:';
+      setText(altResult.text);
+      setAlt({ text: current, label });
+    };
     $('#convertedText').addEventListener('click', (e) => {
       const b = e.target.closest('.tword');
       if (b) openWordMenu(b);
