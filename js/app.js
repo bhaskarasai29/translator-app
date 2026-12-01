@@ -41,8 +41,32 @@
   const STYLE_VERSION = 3;
 
   // "Your text" dropdowns: English and Telugu on both sides
-  const LANGS = [['en', 'English'], ['te', 'Telugu']];
-  const langName = (c) => (c === 'te' ? 'Telugu' : 'English');
+  // "Your text" dropdowns: every language the translation service handles
+  const LANG_GROUPS = [
+    ['Popular', [['en', 'English'], ['te', 'Telugu'], ['hi', 'Hindi']]],
+    ['Indian languages', [['as', 'Assamese'], ['bn', 'Bengali'], ['gu', 'Gujarati'], ['kn', 'Kannada'], ['ml', 'Malayalam'],
+      ['mr', 'Marathi'], ['ne', 'Nepali'], ['or', 'Odia'], ['pa', 'Punjabi'], ['sa', 'Sanskrit'], ['sd', 'Sindhi'],
+      ['si', 'Sinhala'], ['ta', 'Tamil'], ['ur', 'Urdu']]],
+    ['World languages', [['af', 'Afrikaans'], ['sq', 'Albanian'], ['am', 'Amharic'], ['ar', 'Arabic'], ['hy', 'Armenian'],
+      ['az', 'Azerbaijani'], ['eu', 'Basque'], ['be', 'Belarusian'], ['bs', 'Bosnian'], ['bg', 'Bulgarian'], ['my', 'Burmese'],
+      ['ca', 'Catalan'], ['zh-CN', 'Chinese (Simplified)'], ['zh-TW', 'Chinese (Traditional)'], ['hr', 'Croatian'], ['cs', 'Czech'],
+      ['da', 'Danish'], ['nl', 'Dutch'], ['et', 'Estonian'], ['tl', 'Filipino'], ['fi', 'Finnish'], ['fr', 'French'],
+      ['gl', 'Galician'], ['ka', 'Georgian'], ['de', 'German'], ['el', 'Greek'], ['ha', 'Hausa'], ['he', 'Hebrew'],
+      ['hu', 'Hungarian'], ['is', 'Icelandic'], ['ig', 'Igbo'], ['id', 'Indonesian'], ['ga', 'Irish'], ['it', 'Italian'],
+      ['ja', 'Japanese'], ['kk', 'Kazakh'], ['km', 'Khmer'], ['ko', 'Korean'], ['ku', 'Kurdish'], ['ky', 'Kyrgyz'],
+      ['lo', 'Lao'], ['lv', 'Latvian'], ['lt', 'Lithuanian'], ['mk', 'Macedonian'], ['mg', 'Malagasy'], ['ms', 'Malay'],
+      ['mt', 'Maltese'], ['mn', 'Mongolian'], ['no', 'Norwegian'], ['ps', 'Pashto'], ['fa', 'Persian'], ['pl', 'Polish'],
+      ['pt', 'Portuguese'], ['ro', 'Romanian'], ['ru', 'Russian'], ['sr', 'Serbian'], ['sk', 'Slovak'], ['sl', 'Slovenian'],
+      ['so', 'Somali'], ['es', 'Spanish'], ['sw', 'Swahili'], ['sv', 'Swedish'], ['tg', 'Tajik'], ['th', 'Thai'],
+      ['tr', 'Turkish'], ['uk', 'Ukrainian'], ['uz', 'Uzbek'], ['vi', 'Vietnamese'], ['cy', 'Welsh'], ['xh', 'Xhosa'],
+      ['yo', 'Yoruba'], ['zu', 'Zulu']]],
+  ];
+  const LANG_NAME = Object.fromEntries(LANG_GROUPS.flatMap(([, l]) => l));
+  const langName = (c) => (c === 'te-meaning' ? 'Telugu' : LANG_NAME[c] || c);
+  // languages written in English (Latin) letters: the English fonts show them fully
+  const LATIN = new Set(['en', 'af', 'sq', 'az', 'eu', 'bs', 'ca', 'hr', 'cs', 'da', 'nl', 'et', 'tl', 'fi', 'fr', 'gl', 'de',
+    'ha', 'hu', 'is', 'ig', 'id', 'ga', 'it', 'ku', 'lv', 'lt', 'mg', 'ms', 'mt', 'no', 'pl', 'pt', 'ro', 'sk', 'sl', 'so',
+    'es', 'sw', 'sv', 'tr', 'uz', 'vi', 'cy', 'xh', 'yo', 'zu']);
 
   const PHONETIC_HINT = 'Type Telugu words in English letters and they turn into Telugu as you type. Words are matched against a Telugu dictionary (appudu → అప్పుడు). Tap any word on the right to pick another spelling. For exact sounds use capitals: A=ఆ, E=ఏ, O=ఓ, T=ట, D=డ, N=ణ, L=ళ, Sh=ష, M=ం.';
 
@@ -93,7 +117,7 @@
         if (S.colors.mode !== 'multi') S.colors.mode = 'word';   // "One colour" was removed
         S.choices = Object.assign({}, saved.choices || {});
         // only English / Telugu now: map anything older onto them
-        const ok = (c) => (c === 'te-type' ? 'te' : c === 'en' || c === 'te' ? c : null);
+        const ok = (c) => (c === 'te-type' ? 'te' : LANG_NAME[c] || c === 'te-meaning' ? c : null);
         const lf = saved.lang && ok(saved.lang.from), lt = saved.lang && ok(saved.lang.to);
         S.lang = lf && lt ? { from: lf, to: lt } : saved.mode === 'telugu' ? { from: 'te', to: 'te' } : { from: 'en', to: 'te' };
         S.mode = modeFor(S.lang.from, S.lang.to);
@@ -206,16 +230,25 @@
   const input = $('#input');
 
   /* ---- language bar ---- */
-  const workScript = () => (S.lang.to === 'en' ? 'en' : 'te');      // which fonts the gallery shows
+  // Right-hand side Telugu (by sound or meaning) → Telugu fonts; any other language → English fonts.
+  const workScript = () => (S.lang.to === 'te' || S.lang.to === 'te-meaning' ? 'te' : 'en');
 
   function modeFor(from, to) {
-    if (from === 'en' && to === 'te') return 'phonetic';
-    if (from === 'te' && to === 'te') return 'telugu';
-    if (from === 'en' && to === 'en') return 'english';
-    return 'translate';                                              // te → en
+    if (from === 'en' && to === 'te') return 'phonetic';        // English letters → Telugu by sound
+    if (from === to) return from === 'te' ? 'telugu' : 'english'; // same language: text used as typed
+    return 'translate';                                         // everything else: translate the meaning
+  }
+
+  function fillLangSelect(sel, extraTop, value) {
+    sel.innerHTML = LANG_GROUPS.map(([label, list], gi) => `<optgroup label="${label}">${
+      (gi === 0 ? extraTop : []).map(([c, n]) => `<option value="${c}">${n}</option>`).join('') +
+      list.filter(([c]) => !(gi === 0 && extraTop.some(([x]) => x === c))).map(([c, n]) => `<option value="${c}">${n}</option>`).join('')
+    }</optgroup>`).join('');
+    sel.value = value;
   }
 
   function setLang(from, to) {
+    if (to === 'te-meaning' && from !== 'en') to = 'te';
     const prevScript = workScript();
     const mode = modeFor(from, to);
     // carry the Telugu result into the editor when switching to typing Telugu directly
@@ -223,25 +256,23 @@
     S.lang = { from, to };
     S.mode = mode;
 
-    for (const [id, val] of [['#fromLang', from], ['#toLang', to]]) {
-      const sel = $(id);
-      if (!sel.options.length || sel.options.length !== LANGS.length) {
-        sel.innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
-      }
-      sel.value = val;
-    }
+    fillLangSelect($('#fromLang'), [['en', 'English'], ['te', 'Telugu']], from);
+    fillLangSelect($('#toLang'), from === 'en'
+      ? [['te', 'Telugu'], ['te-meaning', 'Telugu (meaning)'], ['en', 'English']]
+      : [['te', 'Telugu'], ['en', 'English']], to);
 
     input.value = S.inputs[mode] || '';
     input.lang = from;
-    $('#convertedText').lang = to;
+    $('#convertedText').lang = to === 'te-meaning' ? 'te' : to;
     input.placeholder = mode === 'phonetic' ? 'Type here, e.g. kona seema andaalu'
-      : from === 'te' ? 'ఇక్కడ తెలుగులో టైప్ చేయండి…' : 'Type English text here';
-    $('#inputHint').textContent = {
-      phonetic: PHONETIC_HINT,
-      telugu: 'Type or paste Telugu text. The gallery below shows Telugu fonts only.',
-      english: 'Type English text. The gallery below shows English fonts only, and Telugu fonts are paused until you set the right side back to Telugu.',
-      translate: 'Translates the meaning of your Telugu text into English (needs an internet connection). The gallery shows English fonts.',
-    }[mode];
+      : from === 'te' ? 'ఇక్కడ తెలుగులో టైప్ చేయండి…' : `Type ${langName(from)} text here`;
+    const fontNote = workScript() === 'te' ? ' The gallery shows Telugu fonts.'
+      : LATIN.has(to) ? ' The gallery shows English fonts.'
+      : ` The gallery shows English fonts; ${langName(to)} letters appear in your device’s font.`;
+    $('#inputHint').textContent = mode === 'phonetic' ? PHONETIC_HINT
+      : mode === 'telugu' ? 'Type or paste Telugu text. The gallery below shows Telugu fonts only.'
+      : mode === 'english' ? `Type ${langName(from)} text; it is used as typed.` + fontNote
+      : `Translates the meaning from ${langName(from)} to ${langName(to)} (needs an internet connection).` + fontNote;
     $('#convertedStatus').textContent = '';
     if (S.inputs[mode]) onInput(true); else setText('');
     updateConverted();
@@ -254,11 +285,16 @@
     setLang(...(pairs[mode] || pairs.phonetic));
   }
 
+  // Like Google Translate: swap the languages and move the result into the input.
   function swapLanguages() {
+    const { from, to } = S.lang;
     if (S.mode === 'phonetic') { S.inputs.translate = S.text; setLang('te', 'en'); }   // Telugu result → English meaning
-    else if (S.mode === 'translate') setLang('en', 'te');
     else if (S.mode === 'telugu') setLang('en', 'en');
-    else setLang('te', 'te');
+    else if (S.mode === 'english') setLang('te', 'te');
+    else {
+      if (S.text) S.inputs.translate = S.text;
+      setLang(to === 'te-meaning' ? 'te' : to, from);
+    }
     input.focus();
   }
 
@@ -284,7 +320,7 @@
     let src = q.trim();
     if (src.length > 480) { src = src.slice(0, 480); toast('Only the first 480 characters are translated'); }
     try {
-      const pair = `${S.lang.from}|${S.lang.to}`;
+      const pair = `${S.lang.from}|${S.lang.to === 'te-meaning' ? 'te' : S.lang.to}`;
       const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pair) + '&q=' + encodeURIComponent(src);
       const res = await fetch(url);
       const j = await res.json();
