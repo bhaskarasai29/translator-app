@@ -11,8 +11,9 @@ No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
 | | |
 |---|---|
 | **Your text dashboard** | **From / To** dropdowns with 88 languages (English, Telugu, Hindi, all major Indian languages and world languages). **English → Telugu** types by sound (`kona seema andaalu` → కోన సీమ అందాలు, offline); **English → Telugu (meaning)** and every other pair translate the meaning (MyMemory, needs internet); the same language on both sides uses your text as typed. ⇄ swaps languages and moves the result into the input. Telugu on the right shows Telugu fonts; any other language shows English fonts |
-| **27 fonts** | Suguna (bundled in `fonts/`) plus every Telugu family on Google Fonts (Ramabhadra, Ponnala, Gidugu, Mandali, NTR, Sirivennela, Suranna, Tiro Telugu, Noto…). The Google fonts are under the SIL OFL, so they're free for personal & commercial use. Fonts load lazily as you scroll. |
+| **26 Telugu fonts** | Every Telugu family on Google Fonts (Ramabhadra, Ponnala, Gidugu, Mandali, NTR, Sirivennela, Suranna, Tiro Telugu, Noto…). The Google fonts are under the SIL OFL, so they're free for personal & commercial use. Fonts load lazily as you scroll. |
 | **Colours per word** | Below the text box your sentence appears as tappable words. Tap words, drag across a phrase, or press **Select whole sentence**, then pick one colour (13 swatches + custom) for everything selected. Nothing selected = the whole sentence. Word colours are remembered for next time. **Multi-colour** applies palettes (Rainbow, Festive, Tiranga, Ocean, Royal, Candy) with shuffle. Effects: shadow, glow, outline, 3D, sticker |
+| **Earning (Android)** | Small AdMob banner + an occasional full-screen ad after downloads (at most every 3rd download, 2 minutes apart), Google's consent form where required, and a one-time **Remove ads** purchase via Google Play |
 | **Colours** | 12 colour themes (Royal Gold, Sankranti, Neon Night, Temple Red, Peacock, Sticker, Ugadi…) · solid or gradient text · solid / gradient / transparent background · 🎲 random palettes |
 | **Effects** | Shadow or neon glow (colour, blur, offset) · outline (colour, width) · size, weight, alignment, line height, letter spacing, padding |
 | **Font pickers** | **తెలుగు Telugu fonts** (27) and **English fonts** (all 1,386 English families on Google Fonts; fonts that contain Telugu letters are left out). Pick a collection with counts or a single font. You work in one script at a time: the right-hand language decides which gallery you see, and the other picker is dimmed and switched off until you click it, so English fonts never touch Telugu words and the other way round. English gallery loads 36 at a time with *Show more* |
@@ -22,6 +23,10 @@ No build step, no server and no tracking. It's plain HTML, CSS and JavaScript.
 | **App feel** | Installable PWA (works offline after first visit), dark/light mode, favourites, search, filters, keyboard shortcuts, responsive mobile layout with a bottom-sheet style panel |
 
 Previews and exports use the same canvas renderer, so the image you download looks exactly like the preview.
+
+## Google Play
+
+The app is ready for the Play Store. It's **free with Google AdMob ads**, and a one-time **Remove ads** purchase (product id `remove_ads`) turns them off. **[PLAY_STORE.md](PLAY_STORE.md)** is the step-by-step guide: accounts, GitHub secrets, listing text, data safety, content rating and release. The privacy policy is in [PRIVACY.md](PRIVACY.md), and the feature graphic is `store/feature-graphic.png`.
 
 ## Android app (APK)
 
@@ -68,7 +73,6 @@ js/app.js               State, UI, gallery, studio, export, sharing
 sw.js                   Service worker (offline shell + font cache)
 manifest.webmanifest    PWA manifest
 icons/                  App icons
-fonts/                  Bundled font files (Suguna)
 ```
 
 ## Customise
@@ -88,7 +92,7 @@ fonts/                  Bundled font files (Suguna)
 | l / L | ల / ళ | sh / Sh | శ / ష | ksh / jn | క్ష / జ్ఞ |
 | M | ం | H | ః | R | ఋ (kR → కృ) |
 
-**Dictionary matching:** every lowercase word you type is matched against ~126,000 real Telugu words (`data/`). If what you typed is already a real word it is kept; otherwise the most common word that sounds the same is used (appudu → అప్పుడు, kona → కోన). Tap any word in the result to pick another spelling, and your choice is remembered. On the 5,000 most-used Telugu words this gets **98.9%** right (the letter rules alone got 50.7%).
+**Dictionary matching:** every lowercase word you type is matched against about 11,000 common Telugu words (`data/`). If what you typed is already a real word it is kept; otherwise the most common word that sounds the same is used (appudu → అప్పుడు, kona → కోన). Tap any word in the result to pick another spelling, and your choice is remembered. On the 5,000 most-used Telugu words this gets **98.9%** right (the letter rules alone got 50.7%).
 
 **Smart spelling:** all-lowercase words are also checked against a hand-made list of 440+ common words in `js/dictionary.js` (appudu → అప్పుడు, chaala → చాలా, vaadu → వాడు). Common endings are fixed too: `-udu` → ుడు, `-aadu` → ాడు, `-ledu` → లేదు. Add a capital anywhere in a word to skip this and type exact sounds. To add your own words, edit `js/dictionary.js`.
 
@@ -104,6 +108,5 @@ Anyone may use the published app, and the images people create with it are their
 
 Third-party parts keep their own licences:
 - Google Fonts families: SIL Open Font License 1.1, by their respective designers.
-- `fonts/suguna.ttf`: by its original authors. The file has no licence information embedded, so check its terms before commercial use.
-- Telugu word lists in `data/`: FrequencyWords (CC BY-SA 4.0) and the Hunspell te_IN dictionary (GPL v2+). See `data/README.md`.
+- Telugu word list in `data/`: adapted from FrequencyWords (CC BY-SA 4.0). See `data/README.md`.
 - Translation: [MyMemory](https://mymemory.translated.net/) free API (anonymous use is limited to about 5,000 characters/day).

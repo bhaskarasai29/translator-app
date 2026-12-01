@@ -1,5 +1,13 @@
-# Builds the Akshara Android app (APK) on every push to main.
-# The APK is published as the "Akshara APK" release and also stored on the `apk` branch.
+# Builds the Akshara Android app on every push to main.
+#  - Akshara.apk : signed with the sideload key, for installing directly on a phone
+#  - Akshara.aab : signed with your PRIVATE upload key, for the Google Play Store
+#                  (built only when the AKSHARA_UPLOAD_* secrets are set)
+# Both are published on the "Akshara APK" release and stored on the `apk` branch.
+#
+# Repository secrets used (Settings → Secrets and variables → Actions):
+#   AKSHARA_UPLOAD_KEYSTORE_BASE64   private upload key (base64 of akshara-upload.jks)
+#   AKSHARA_UPLOAD_PASSWORD          its password
+#   ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_INTERSTITIAL_ID   your AdMob IDs (test ads are used without them)
 name: Build Akshara APK
 
 on:
@@ -17,6 +25,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+      ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+      ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+      UPLOAD_KEY_B64: ${{ secrets.AKSHARA_UPLOAD_KEYSTORE_BASE64 }}
+      UPLOAD_PASSWORD: ${{ secrets.AKSHARA_UPLOAD_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,7 +41,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build APK
+      - name: Build APK (sideload)
         run: |
           set -o pipefail
           chmod +x android/gradlew
@@ -35,23 +49,42 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk Akshara.apk
           ls -la Akshara.apk
 
-      - name: Upload build artifact
+      - name: Build Play Store bundle (AAB)
+        if: env.UPLOAD_KEY_B64 != ''
+        run: |
+          set -o pipefail
+          echo "$UPLOAD_KEY_B64" | base64 -d > "$RUNNER_TEMP/akshara-upload.jks"
+          export AKSHARA_UPLOAD_KEYSTORE="$RUNNER_TEMP/akshara-upload.jks"
+          export AKSHARA_UPLOAD_PASSWORD="$UPLOAD_PASSWORD"
+          (cd android && ./gradlew bundleRelease --no-daemon --stacktrace) 2>&1 | tee -a build.log
+          cp android/app/build/outputs/bundle/release/app-release.aab Akshara.aab
+          rm -f "$RUNNER_TEMP/akshara-upload.jks"
+          ls -la Akshara.aab
+
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Akshara-apk
-          path: Akshara.apk
+          name: Akshara-builds
+          path: |
+            Akshara.apk
+            Akshara.aab
+          if-no-files-found: ignore
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          FILES="Akshara.apk"
+          [ -f Akshara.aab ] && FILES="$FILES Akshara.aab"
+          ADS="test ads (add the ADMOB_* secrets for real ads)"
+          [ -n "$ADMOB_APP_ID" ] && ADS="real AdMob ads"
           gh release delete akshara-apk --yes --cleanup-tag || true
-          gh release create akshara-apk Akshara.apk \
-            --title "Akshara APK (build ${{ github.run_number }})" \
-            --notes "Android app built from ${{ github.sha }}. Download Akshara.apk below and open it on your phone to install." \
+          gh release create akshara-apk $FILES \
+            --title "Akshara (build ${{ github.run_number }})" \
+            --notes "Built from ${{ github.sha }} with $ADS. Akshara.apk installs directly on a phone. Akshara.aab (when present) is for the Google Play Store." \
             --latest
 
-      - name: Store APK on the apk branch
+      - name: Store builds on the apk branch
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,8 +94,11 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           if [ -f ../Akshara.apk ]; then cp ../Akshara.apk .; fi
+          if [ -f ../Akshara.aab ]; then cp ../Akshara.aab .; fi
           if [ -f ../build.log ]; then tail -n 400 ../build.log > build-log.txt; fi
-          echo "run ${{ github.run_number }} (${{ job.status }}) from ${{ github.sha }}" > STATUS.txt
+          ADS=test; [ -n "$ADMOB_APP_ID" ] && ADS=real
+          AAB=no; [ -f ../Akshara.aab ] && AAB=yes
+          echo "run ${{ github.run_number }} (${{ job.status }}) from ${{ github.sha }} ads=$ADS aab=$AAB" > STATUS.txt
           git add -A
-          git commit -qm "Akshara APK build ${{ github.run_number }} (${{ job.status }})"
+          git commit -qm "Akshara build ${{ github.run_number }} (${{ job.status }})"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:apk

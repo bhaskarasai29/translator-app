@@ -52,7 +52,9 @@
     </a>
     <nav class="top-actions">
       <button class="btn ghost hide-sm" id="btnShareLink" title="Copy a link to this design"><svg><use href="#i-link"/></svg><span>Share link</span></button>
+      <button class="btn primary sm" id="btnRemoveAds" hidden><span>Remove ads</span></button>
       <button class="btn ghost" id="btnInstall" hidden><svg><use href="#i-plus"/></svg><span>Install app</span></button>
+      <button class="icon-btn" id="btnAbout" aria-label="About and licences"><svg><use href="#i-info"/></svg></button>
       <button class="icon-btn" id="btnTheme" aria-label="Toggle light / dark mode"><svg class="ic-sun"><use href="#i-sun"/></svg><svg class="ic-moon"><use href="#i-moon"/></svg></button>
     </nav>
   </header>
@@ -223,7 +225,7 @@
       </section>
 
       <footer class="foot">
-        <p>Google Fonts families are free under the SIL Open Font License. Suguna ships with the app. Images are made in your browser. Nothing is uploaded.</p>
+        <p>Fonts by Google Fonts (open licences). Images are made on your device; nothing is uploaded. <button class="linklike" id="btnAboutFoot">About &amp; licences</button></p>
         <p class="copyright">© 2026 <strong>brotherstwin</strong>. All rights reserved.</p>
         <p class="kbd-hint"><kbd>/</kbd> search · <kbd>←</kbd><kbd>→</kbd> switch font in studio · <kbd>Ctrl</kbd>+<kbd>S</kbd> download</p>
       </footer>
@@ -285,6 +287,33 @@
         <div class="studio-panel-slot" id="studioPanelSlot"></div>
       </div>
     </div>
+  </dialog>
+
+  <!-- ============ ABOUT & LICENCES ============ -->
+  <dialog class="about" id="about" aria-label="About Akshara">
+    <div class="about-head">
+      <img src="icons/icon.svg" alt="" width="48" height="48">
+      <div><h2>Akshara</h2><p class="muted">Telugu Font Studio · <span id="appVersion">web</span></p></div>
+      <button class="icon-btn" id="aboutClose" aria-label="Close"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <p class="copyright-line">© 2026 <strong>brotherstwin</strong>. All rights reserved.</p>
+
+    <div class="about-app" id="aboutApp" hidden>
+      <div class="about-row"><span id="adStatus">Ads help keep Akshara free.</span>
+        <button class="btn primary sm" id="aboutRemoveAds" hidden>Remove ads</button></div>
+      <button class="btn sm" id="aboutPrivacyOptions" hidden>Ad privacy settings</button>
+    </div>
+
+    <p><a href="https://github.com/bhaskarasai29/translator-app/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy policy</a></p>
+
+    <h3>Open-source credits</h3>
+    <ul class="credits">
+      <li><b>Fonts:</b> all fonts are from <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a> and belong to their designers, under the SIL Open Font License 1.1, Apache License 2.0 or Ubuntu Font Licence. The <b>Font</b> button downloads each font's official file from Google's font repository.</li>
+      <li><b>Telugu word list:</b> adapted from <a href="https://github.com/hermitdave/FrequencyWords" target="_blank" rel="noopener">FrequencyWords</a> by Hermit Dave (OpenSubtitles). The adapted list is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li>
+      <li><b>App icon:</b> the letter అ is drawn from Noto Sans Telugu (SIL Open Font License 1.1).</li>
+      <li><b>Translation:</b> provided by <a href="https://mymemory.translated.net" target="_blank" rel="noopener">MyMemory</a> (Translated srl), only when you use translation.</li>
+      <li><b>Android app:</b> ads by Google AdMob; purchases by Google Play.</li>
+    </ul>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

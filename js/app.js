@@ -404,16 +404,11 @@
     if (first) first.focus();
   }
 
-  // Load the Telugu word lists: common words first (small), then the full dictionary in the background.
+  // Load the Telugu word list (common words, ranked by how often they are used).
   async function loadLexicon() {
     const get = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const common = await get('data/lexicon-common.json');
     if (common) { TL.setLexicon(common); if (S.mode === 'phonetic') onInput(true); }
-    const later = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
-    later(async () => {
-      const extra = await get('data/lexicon-extra.json');
-      if (extra) { TL.setLexicon(undefined, extra); if (S.mode === 'phonetic') onInput(true); }
-    });
   }
 
   async function copyText(t) {
@@ -1047,7 +1042,11 @@
 
   async function downloadBlob(blob, name) {
     if (androidApp) {
-      try { androidApp.saveFile(await blobToBase64(blob), name, blob.type || ''); return false; }   // the app shows its own message
+      try {
+        androidApp.saveFile(await blobToBase64(blob), name, blob.type || '');   // the app shows its own message
+        if (androidApp.onDownload) androidApp.onDownload();                     // lets the app show an occasional ad
+        return false;
+      }
       catch (e) { toast('Couldn’t save the file'); return false; }
     }
     if (hostDownloads) {
@@ -1239,6 +1238,45 @@
     $('#btnInstall').hidden = false;
   });
 
+  /* ---------------------------------------------------------------- about / Android app state */
+  // The Android app reports its state (ads, purchase, privacy options) through window.aksharaAndroidState.
+  const AND = { adFree: false, price: '', ads: false, privacyOptions: false, version: '' };
+
+  function renderAndroidState() {
+    const inApp = !!(window.AksharaAndroid && window.AksharaAndroid.isApp);
+    $('#aboutApp').hidden = !inApp;
+    if (!inApp) return;
+    const label = AND.price ? `Remove ads · ${AND.price}` : 'Remove ads';
+    for (const id of ['#btnRemoveAds', '#aboutRemoveAds']) {
+      const b = $(id);
+      b.hidden = AND.adFree || !AND.ads;
+      b.textContent = label;
+    }
+    $('#adStatus').textContent = AND.adFree ? 'Ad-free: thank you for supporting Akshara!' : 'Ads help keep Akshara free.';
+    $('#aboutPrivacyOptions').hidden = !AND.privacyOptions;
+    if (AND.version) $('#appVersion').textContent = 'Android ' + AND.version;
+  }
+
+  window.aksharaAndroidState = (state) => {
+    try { Object.assign(AND, typeof state === 'string' ? JSON.parse(state) : state); } catch (e) { /* ignore */ }
+    renderAndroidState();
+  };
+
+  function buildAbout() {
+    const dlg = $('#about');
+    const open = () => { renderAndroidState(); dlg.showModal(); };
+    $('#btnAbout').onclick = open;
+    $('#btnAboutFoot').onclick = open;
+    $('#aboutClose').onclick = () => dlg.close();
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    const buy = () => { if (window.AksharaAndroid && window.AksharaAndroid.buyRemoveAds) window.AksharaAndroid.buyRemoveAds(); };
+    $('#btnRemoveAds').onclick = buy;
+    $('#aboutRemoveAds').onclick = buy;
+    $('#aboutPrivacyOptions').onclick = () => { if (window.AksharaAndroid && window.AksharaAndroid.showPrivacyOptions) window.AksharaAndroid.showPrivacyOptions(); };
+    if (window.AksharaAndroid && window.AksharaAndroid.getState) window.aksharaAndroidState(window.AksharaAndroid.getState());
+    renderAndroidState();
+  }
+
   /* ---------------------------------------------------------------- init */
   function init() {
     load();
@@ -1249,6 +1287,7 @@
     buildGallery();
     buildStudio();
     buildColours();
+    buildAbout();
 
     $('#fromLang').addEventListener('change', (e) => setLang(e.target.value, S.lang.to));
     $('#toLang').addEventListener('change', (e) => setLang(S.lang.from, e.target.value));

@@ -15,6 +15,11 @@
         android:supportsRtl="true"
         android:theme="@style/AksharaTheme">
 
+        <!-- AdMob app ID (set from the ADMOB_APP_ID secret; Google's test ID otherwise) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

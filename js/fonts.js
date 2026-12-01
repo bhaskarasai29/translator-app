@@ -16,7 +16,6 @@ window.TELUGU_FONTS = [
   { name: 'Baloo Tammudu 2',      cat: 'Display', w: [400, 500, 600, 700, 800], note: 'Chunky & round, great for social posts' },
   { name: 'Sirivennela',          cat: 'Script',  w: [400], note: 'Flowing script for headings' },
   { name: 'Akaya Telivigala',     cat: 'Script',  w: [400], note: 'Fun, quirky script' },
-  { name: 'Suguna',               cat: 'Script',  w: [400], note: 'Light handwritten style', local: 'fonts/suguna.ttf' },
   { name: 'Mandali',              cat: 'Sans',    w: [400], note: 'Clean news-style text font' },
   { name: 'NTR',                  cat: 'Sans',    w: [400], note: 'Strong, readable sans' },
   { name: 'Mallanna',             cat: 'Sans',    w: [400], note: 'Light, open sans' },

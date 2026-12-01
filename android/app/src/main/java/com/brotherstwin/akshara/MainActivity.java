@@ -6,6 +6,7 @@
  * Pages are served from https://appassets.androidplatform.net/ so storage, fetch() and
  * Google Fonts work like on the website. Links to other sites open in the phone's browser.
  * Images and font files are saved to Downloads/Akshara through a small JavaScript bridge.
+ * Ads and the "Remove ads" purchase live in Monetization.java.
  */
 package com.brotherstwin.akshara;
 
@@ -39,7 +40,10 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.Toast;
+
+import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -59,6 +63,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private FrameLayout root;
+    private Monetization money;
 
     // a save that is waiting for the storage permission (Android 7–9 only)
     private byte[] pendingBytes;
@@ -70,8 +75,16 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0F0C1D"));
+        // page on top, ad banner (when shown) underneath
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        FrameLayout adContainer = new FrameLayout(this);
+        adContainer.setVisibility(View.GONE);
+        column.addView(adContainer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root = new FrameLayout(this);
-        root.addView(web, new FrameLayout.LayoutParams(
+        root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         applySystemBars(Color.parseColor("#0F0C1D"), false);
@@ -95,6 +108,22 @@ public class MainActivity extends Activity {
         } else {
             web.loadUrl(START_URL);
         }
+
+        money = new Monetization(this, adContainer, json -> web.evaluateJavascript(
+                "window.aksharaAndroidState && window.aksharaAndroidState(" + JSONObject.quote(json) + ")", null));
+        money.start();
+    }
+
+    @Override
+    protected void onPause() {
+        if (money != null) money.pause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (money != null) money.resume();
     }
 
     @Override
@@ -114,6 +143,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (money != null) money.destroy();
         if (web != null) {
             web.destroy();
         }
@@ -245,6 +275,28 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isApp() {
             return true;
+        }
+
+        /** Ads / purchase state as JSON: adFree, ads, price, privacyOptions, version. */
+        @JavascriptInterface
+        public String getState() {
+            return money != null ? money.stateJson() : "{}";
+        }
+
+        @JavascriptInterface
+        public void buyRemoveAds() {
+            runOnUiThread(() -> { if (money != null) money.buy(); });
+        }
+
+        @JavascriptInterface
+        public void showPrivacyOptions() {
+            runOnUiThread(() -> { if (money != null) money.showPrivacyOptions(); });
+        }
+
+        /** The web app calls this after a successful save (used to pace full-screen ads). */
+        @JavascriptInterface
+        public void onDownload() {
+            runOnUiThread(() -> { if (money != null) money.onDownload(); });
         }
 
         /** Save a file (base64) to Downloads/Akshara. */

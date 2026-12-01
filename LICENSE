@@ -18,13 +18,11 @@ The following are not owned by brotherstwin and remain under their own terms:
   - Fonts served by Google Fonts (Telugu and English): SIL Open Font
     License 1.1, Apache License 2.0 or Ubuntu Font Licence, by their
     respective designers.
-  - fonts/suguna.ttf: Suguna font, by its original authors, under its
-    own licence.
-  - data/lexicon-common.json: Telugu word frequencies from FrequencyWords
-    by Hermit Dave (OpenSubtitles), CC BY-SA 4.0.
-  - data/lexicon-extra.json: Hunspell Telugu dictionary (te_IN) word list,
-    GNU GPL v2 or later.
-    See data/README.md for details.
+  - data/lexicon-common.json: adapted from FrequencyWords by Hermit Dave
+    (OpenSubtitles), shared under CC BY-SA 4.0. See data/README.md.
+  - App icon letter: outline of "అ" from Noto Sans Telugu (SIL OFL 1.1).
+  - Android app: Google Mobile Ads SDK, User Messaging Platform and
+    Google Play Billing Library, under Google's terms.
   - Translation results from the MyMemory API (https://mymemory.translated.net/),
     under MyMemory's terms of service.
 
