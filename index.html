@@ -136,6 +136,64 @@
     </aside>
 
     <div class="main-col">
+      <!-- ============ TABS ============ -->
+      <div class="work-tabs" role="tablist" id="workTabs" aria-label="What are you making?">
+        <button role="tab" data-work="text" aria-selected="true"><svg><use href="#i-sliders"/></svg><span>Your text</span></button>
+        <button role="tab" data-work="media" aria-selected="false"><svg><use href="#i-image"/></svg><span>Photo &amp; Video captions</span></button>
+      </div>
+
+      <!-- ============ PHOTO & VIDEO ============ -->
+      <section class="media-editor dash-card" id="mediaEditor" aria-label="Photo and video captions" hidden>
+        <input type="file" id="mdFile" accept="image/*,video/*" hidden>
+        <video id="mdVideo" class="md-video-el" playsinline preload="auto" aria-hidden="true"></video>
+
+        <div class="md-empty" id="mdEmpty">
+          <svg class="md-empty-ic"><use href="#i-image"/></svg>
+          <h2>Add Telugu captions to a photo or video</h2>
+          <p class="muted">Upload a photo or video, type your caption, drag it into place, then download. Everything stays on your device.</p>
+          <button class="btn primary" data-md-open><svg><use href="#i-plus"/></svg><span>Upload photo / video</span></button>
+          <p class="hint">You can also drop a file here.</p>
+        </div>
+
+        <div class="md-work" id="mdWork" hidden>
+          <div class="md-stage-col">
+            <div class="md-topbar"><span class="md-file" id="mdFileName"></span><button class="btn ghost sm" data-md-open>Change file</button></div>
+            <div class="md-stage-wrap checker"><canvas id="mdStage"></canvas></div>
+            <div class="md-videobar" id="mdVideoBar" hidden>
+              <button class="icon-btn" id="mdPlay" aria-label="Play or pause">▶</button>
+              <input type="range" id="mdSeek" min="0" max="0" step="0.01" value="0" aria-label="Video position">
+              <span class="md-timetext" id="mdTime">0:00.0 / 0:00.0</span>
+            </div>
+            <p class="hint">Drag a caption on the picture to move it. Tap a caption to edit it.</p>
+            <div class="md-export">
+              <div class="md-row" id="mdPhotoExport">
+                <label class="select"><span>Format</span><select id="mdPhotoFormat"><option value="png">PNG</option><option value="jpeg">JPG</option></select></label>
+                <button class="btn primary" id="mdExportPhoto"><svg><use href="#i-download"/></svg><span>Download photo</span></button>
+              </div>
+              <div id="mdVideoExport" hidden>
+                <button class="btn primary" id="mdExportVideo"><svg><use href="#i-download"/></svg><span>Download video</span></button>
+                <p class="hint" id="mdFormatNote"></p>
+                <div class="md-progress" id="mdProgress" hidden>
+                  <div class="md-progress-track"><div class="md-progress-bar" id="mdProgressBar"></div></div>
+                  <div class="md-row"><span id="mdProgressText">Making your video…</span><button class="btn ghost sm" id="mdCancel">Cancel</button></div>
+                  <p class="hint">The video plays through once while it’s being made. Keep this screen open.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="md-side">
+            <div class="md-side-head">
+              <h3>Captions</h3>
+              <div class="md-side-actions">
+                <button class="btn sm" id="mdUseText" title="Add the text from the Your text tab">Use my text</button>
+                <button class="btn primary sm" id="mdAdd"><svg><use href="#i-plus"/></svg><span>Add caption</span></button>
+              </div>
+            </div>
+            <div id="mdCaptions" class="md-captions"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- ============ YOUR TEXT ============ -->
       <section class="composer dash-card" aria-label="Your text">
         <h2 class="card-title">Your text</h2>
@@ -325,5 +383,6 @@
   <script src="js/transliterate.js"></script>
   <script src="js/render.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/media.js"></script>
 </body>
 </html>

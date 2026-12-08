@@ -8,6 +8,7 @@ Akshara ("the app") is made by **brotherstwin**. This policy explains what happe
 
 - We don't ask you to sign up, and we don't collect your name, email, contacts or photos.
 - Everything you type is turned into images **on your device**, and the images are saved on your device.
+- Photos and videos you add captions to are opened and edited **on your device only**. They are never uploaded.
 - The Android app shows **ads from Google AdMob**. Google may use your device's advertising ID to show and measure ads.
 - If you buy **Remove ads**, Google Play handles the payment. We never see your card or bank details.
 
@@ -18,7 +19,8 @@ The following are stored only on your phone or in your browser, and never sent t
 - the text you type
 - your colours, styles and favourite fonts
 - the spellings you choose
-- the images and font files you download (saved in *Downloads/Akshara*)
+- the photos and videos you open in **Photo & Video captions**
+- the images, videos and font files you download (saved in *Downloads/Akshara*)
 
 Clearing the app's data or uninstalling the app removes them.
 

@@ -28,6 +28,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -47,6 +48,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -66,9 +68,16 @@ public class MainActivity extends Activity {
     private Monetization money;
 
     // a save that is waiting for the storage permission (Android 7–9 only)
-    private byte[] pendingBytes;
+    private File pendingFile;
     private String pendingName;
-    private String pendingMime;
+
+    // photo / video picker for the Photo & Video tab
+    private static final int REQ_PICK = 42;
+    private ValueCallback<Uri[]> pickCallback;
+
+    // big files (videos) arrive from the page in pieces: id -> temp file
+    private final Map<String, File> parts = new HashMap<>();
+    private int nextPart = 1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,7 +109,26 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
 
         web.addJavascriptInterface(new Bridge(), "AksharaAndroid");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            // <input type="file"> in the page: open the phone's photo / video picker
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (pickCallback != null) pickCallback.onReceiveValue(null);
+                pickCallback = callback;
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("*/*");
+                pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                try {
+                    startActivityForResult(Intent.createChooser(pick, "Choose a photo or video"), REQ_PICK);
+                } catch (ActivityNotFoundException e) {
+                    pickCallback = null;
+                    toast("No app found to pick photos or videos");
+                    return false;
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new AppClient());
 
         if (savedInstanceState != null) {
@@ -302,16 +330,55 @@ public class MainActivity extends Activity {
         /** Save a file (base64) to Downloads/Akshara. */
         @JavascriptInterface
         public void saveFile(String base64, String fileName, String mime) {
-            final byte[] bytes;
-            try {
-                bytes = Base64.decode(base64, Base64.DEFAULT);
-            } catch (IllegalArgumentException e) {
+            String id = beginFile(fileName, mime);
+            if (id.isEmpty() || !appendFile(id, base64)) {
                 toastOnUi("Couldn't save the file");
                 return;
             }
-            final String name = safeName(fileName);
-            final String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime;
-            runOnUiThread(() -> save(bytes, name, type));
+            finishFile(id);
+        }
+
+        /* Big files (videos): beginFile → appendFile (base64 pieces, in order) → finishFile. */
+        private final Map<String, String[]> meta = new HashMap<>();
+
+        @JavascriptInterface
+        public synchronized String beginFile(String fileName, String mime) {
+            try {
+                File tmp = File.createTempFile("akshara-", ".part", getCacheDir());
+                String id = String.valueOf(nextPart++);
+                parts.put(id, tmp);
+                meta.put(id, new String[]{safeName(fileName),
+                        mime == null || mime.isEmpty() ? "application/octet-stream" : mime});
+                return id;
+            } catch (IOException e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized boolean appendFile(String id, String base64) {
+            File tmp = parts.get(id);
+            if (tmp == null) return false;
+            try (FileOutputStream out = new FileOutputStream(tmp, true)) {
+                out.write(Base64.decode(base64, Base64.DEFAULT));
+                return true;
+            } catch (IOException | IllegalArgumentException e) {
+                parts.remove(id);
+                meta.remove(id);
+                tmp.delete();
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized void finishFile(String id) {
+            final File tmp = parts.remove(id);
+            final String[] m = meta.remove(id);
+            if (tmp == null || m == null) {
+                toastOnUi("Couldn't save the file");
+                return;
+            }
+            runOnUiThread(() -> save(tmp, m[0], m[1]));
         }
 
         /** The web app tells us its theme colour so the bars match (dark / light mode). */
@@ -345,36 +412,66 @@ public class MainActivity extends Activity {
         return n.replaceAll("[\\\\/:*?\"<>|]", "_");
     }
 
-    private void save(byte[] bytes, String name, String mime) {
+    /** Copy a finished temp file to Downloads/Akshara, then delete the temp file. */
+    private void save(File tmp, String name, String mime) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            saveWithMediaStore(bytes, name, mime);
+            saveWithMediaStore(tmp, name, mime);
             return;
         }
         if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            pendingBytes = bytes;
+            if (pendingFile != null) pendingFile.delete();
+            pendingFile = tmp;
             pendingName = name;
-            pendingMime = mime;
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 7);
             return;
         }
-        saveLegacy(bytes, name);
+        saveLegacy(tmp, name);
+    }
+
+    private static void copy(File from, OutputStream out) throws IOException {
+        try (InputStream in = new FileInputStream(from)) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_PICK) {
+            if (pickCallback != null) {
+                Uri[] result = null;
+                if (resultCode == Activity.RESULT_OK && data != null) {
+                    if (data.getData() != null) {
+                        result = new Uri[]{data.getData()};
+                    } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                        result = new Uri[]{data.getClipData().getItemAt(0).getUri()};
+                    }
+                }
+                pickCallback.onReceiveValue(result);
+                pickCallback = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != 7 || pendingBytes == null) return;
-        byte[] b = pendingBytes;
+        if (requestCode != 7 || pendingFile == null) return;
+        File f = pendingFile;
         String n = pendingName;
-        pendingBytes = null;
+        pendingFile = null;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            saveLegacy(b, n);
+            saveLegacy(f, n);
         } else {
+            f.delete();
             toast("Storage permission is needed to save to Downloads");
         }
     }
 
-    private void saveWithMediaStore(byte[] bytes, String name, String mime) {
+    private void saveWithMediaStore(File tmp, String name, String mime) {
         ContentResolver cr = getContentResolver();
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
@@ -382,30 +479,37 @@ public class MainActivity extends Activity {
         v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Akshara");
         Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
         if (uri == null) {
+            tmp.delete();
             toast("Couldn't save the file");
             return;
         }
         try (OutputStream out = cr.openOutputStream(uri)) {
             if (out == null) throw new IOException("no stream");
-            out.write(bytes);
+            copy(tmp, out);
             toast("Saved to Downloads/Akshara: " + name);
         } catch (IOException e) {
+            cr.delete(uri, null, null);
             toast("Couldn't save the file");
+        } finally {
+            tmp.delete();
         }
     }
 
-    private void saveLegacy(byte[] bytes, String name) {
+    private void saveLegacy(File tmp, String name) {
         File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Akshara");
         if (!dir.exists() && !dir.mkdirs()) {
+            tmp.delete();
             toast("Couldn't create Downloads/Akshara");
             return;
         }
         File f = new File(dir, name);
         try (FileOutputStream out = new FileOutputStream(f)) {
-            out.write(bytes);
+            copy(tmp, out);
             toast("Saved to Downloads/Akshara: " + name);
         } catch (IOException e) {
             toast("Couldn't save the file");
+        } finally {
+            tmp.delete();
         }
     }
 

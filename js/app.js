@@ -1070,10 +1070,26 @@
     r.readAsDataURL(blob);
   });
 
+  // Big files (videos) go to the Android app in 512 KB pieces so memory never runs out.
+  async function saveToAndroid(blob, name) {
+    const mime = blob.type || '';
+    if (typeof androidApp.beginFile === 'function' && blob.size > 512 * 1024) {
+      const id = androidApp.beginFile(name, mime);
+    if (!id) throw new Error('could not start the file');
+      const CHUNK = 512 * 1024;   // each piece is base64-decoded on its own by the app
+      for (let i = 0; i < blob.size; i += CHUNK) {
+        if (!androidApp.appendFile(id, await blobToBase64(blob.slice(i, i + CHUNK)))) throw new Error('append failed');
+      }
+      androidApp.finishFile(id);
+    } else {
+      androidApp.saveFile(await blobToBase64(blob), name, mime);
+    }
+  }
+
   async function downloadBlob(blob, name) {
     if (androidApp) {
       try {
-        androidApp.saveFile(await blobToBase64(blob), name, blob.type || '');   // the app shows its own message
+        await saveToAndroid(blob, name);                                         // the app shows its own message
         if (androidApp.onDownload) androidApp.onDownload();                     // lets the app show an occasional ad
         return false;
       }
@@ -1391,4 +1407,11 @@
   }
 
   init();
+
+  // Shared with the Photo & Video tab (js/media.js)
+  window.AksharaApp = {
+    FONTS, EN_FONTS, FONT_BY_ID, ensureFont, toast, downloadBlob,
+    toTelugu: (t) => transliterate(t, { choices: S.choices }),
+    getText: () => S.text,
+  };
 })();
