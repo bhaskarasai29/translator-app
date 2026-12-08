@@ -6,6 +6,7 @@
  * w = weights requested from Google Fonts (only weights the family actually has).
  */
 window.TELUGU_FONTS = [
+  { name: 'Akshara Sanna',        cat: 'Script',  w: [400], note: 'Thin, airy letters for a light handwritten feel', local: 'fonts/AksharaSanna-Regular.ttf' },
   { name: 'Ramabhadra',           cat: 'Display', w: [400], note: 'Heavy headline font for posters & banners' },
   { name: 'Ponnala',              cat: 'Display', w: [400], note: 'Rounded, friendly display letters' },
   { name: 'Gidugu',               cat: 'Display', w: [400], note: 'Bold calligraphic display' },

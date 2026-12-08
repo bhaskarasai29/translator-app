@@ -20,6 +20,10 @@ The following are not owned by brotherstwin and remain under their own terms:
     respective designers.
   - data/lexicon-common.json: adapted from FrequencyWords by Hermit Dave
     (OpenSubtitles), shared under CC BY-SA 4.0. See data/README.md.
+  - Akshara Sanna font (fonts/AksharaSanna-Regular.ttf): a widened, resized
+    version of Chathura Light, Copyright 2009 The Chathura Project Authors,
+    SIL Open Font License 1.1 (see fonts/OFL-AksharaSanna.txt). The font
+    file itself stays under the OFL, not the all-rights-reserved terms above.
   - App icon letter: outline of "అ" from Noto Sans Telugu (SIL OFL 1.1).
   - Android app: Google Mobile Ads SDK, User Messaging Platform and
     Google Play Billing Library, under Google's terms.
